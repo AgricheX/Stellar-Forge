@@ -4,7 +4,12 @@ import type {
 	Megastructure,
 	Moon,
 } from '$lib/models/custom_system';
-import { IDEAL_CLASS, megastructure_info } from './data';
+import {
+	IDEAL_CLASS,
+	megastructure_final,
+	megastructure_info,
+	megastructure_stage,
+} from './data';
 
 function quote(value: string): string {
 	return `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
@@ -172,10 +177,10 @@ export function system_code(system: CustomSystem): string {
 	return lines.join('\n');
 }
 
-function complete_type(type: string): string {
+function is_complete(mega: Megastructure): boolean {
 	return (
-		megastructure_info(type).complete_id ??
-		type.replace(/_ruined$/, '_restored')
+		!megastructure_info(mega.type).no_complete &&
+		megastructure_stage(mega) === megastructure_final(mega.type)
 	);
 }
 
@@ -183,7 +188,7 @@ function ring_bodies(system: CustomSystem): Body[] {
 	return system.megastructures
 		.filter(
 			(mega) =>
-				mega.complete && megastructure_info(mega.type).placement === 'ring',
+				is_complete(mega) && megastructure_info(mega.type).placement === 'ring',
 		)
 		.flatMap((mega) =>
 			Array.from({ length: 12 }, (_, i) => ({
@@ -218,7 +223,7 @@ function habitat_code(
 	const index = system.megastructures
 		.filter(
 			(other) =>
-				other.complete &&
+				is_complete(other) &&
 				other.anchor === mega.anchor &&
 				other.type === mega.type,
 		)
@@ -245,13 +250,21 @@ function habitat_code(
 	];
 }
 
-function host_flags(mega: Megastructure, target: string): string[] {
+function host_flags(
+	mega: Megastructure,
+	stage: string,
+	target: string,
+): string[] {
 	if (mega.type === 'orbital_ring_ruined')
 		return [
 			`\t\tevent_target:${target} = { set_planet_flag = ruined_orbital_ring_planet }`,
 		];
+	if (mega.type === 'dyson_swarm_2')
+		return [
+			`\t\tevent_target:${target} = { set_planet_flag = has_megastructure }`,
+		];
 	if (mega.type === 'orbital_arc_furnace_destroyed')
-		return mega.complete ?
+		return stage !== mega.type ?
 				[
 					`\t\tevent_target:${target} = { set_planet_flag = has_megastructure set_planet_flag = has_arc_furnace set_planet_entity = { entity = invisible_turret_entity } }`,
 				]
@@ -264,14 +277,16 @@ function megastructure_code(
 	mega: Megastructure,
 ): string[] {
 	const info = megastructure_info(mega.type);
-	const complete = mega.complete && !info.no_complete;
-	const type = quote(complete ? complete_type(mega.type) : mega.type);
+	const stage = megastructure_stage(mega);
+	const complete = is_complete(mega);
+	const built = info.no_ruin || stage !== mega.type;
+	const type = quote(stage);
 	const extra =
 		complete && mega.type === 'gateway_ruined' ?
 			' init_effect = { activate_gateway = this }'
 		:	'';
 	const flag =
-		complete && info.star_flag ? [`\t\tset_star_flag = ${info.star_flag}`] : [];
+		built && info.star_flag ? [`\t\tset_star_flag = ${info.star_flag}`] : [];
 	if (info.placement === 'ring') {
 		if (complete) return [];
 		return [0, 90, 180, 270].map(
@@ -295,7 +310,7 @@ function megastructure_code(
 	if (mega.type === 'habitat_central_complex_ruined')
 		return habitat_code(system, { ...mega, complete }, target);
 	return [
-		...host_flags({ ...mega, complete }, target),
+		...host_flags(mega, stage, target),
 		`\t\tspawn_megastructure = { type = ${type} planet = event_target:${target}${extra} }`,
 		...flag,
 	];

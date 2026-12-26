@@ -13,7 +13,10 @@
 		BELT_TYPES,
 		IDEAL_CLASS,
 		MEGASTRUCTURE_TYPES,
+		megastructure_final,
 		megastructure_info,
+		megastructure_stage,
+		megastructure_stages,
 		PLANET_CLASSES,
 		STAR_BODY_CLASSES,
 		STAR_CLASSES,
@@ -70,6 +73,7 @@
 			angle: number;
 			anchor: string;
 			complete: boolean;
+			stage: string;
 		}[];
 	};
 	type Kind = 'body' | 'belt' | 'mega';
@@ -372,14 +376,41 @@
 			angle: (current.megastructures.length * 37) % 360,
 			anchor: default_anchor(type),
 			complete: false,
+			stage: '',
 		};
 		current.megastructures.push(mega);
 		selected = { kind: 'mega', id: mega.id };
 		schedule_commit();
 	}
 
+	function mega_done(mega: Draft['megastructures'][number]) {
+		return megastructure_stage(mega) === megastructure_final(mega.type);
+	}
+
+	function stage_label(type: string, stage: string) {
+		const info = megastructure_info(type);
+		if (stage === type && !info.no_ruin)
+			return type.endsWith('_destroyed') ? t('Destroyed') : t('Ruined');
+		if (stage === megastructure_final(type)) return t('Complete');
+		const n = /_(\d+)$/.exec(stage)?.[1] ?? '';
+		return n === '0' ?
+				t('Stage {n} (construction site)', { n })
+			:	t('Stage {n}', { n });
+	}
+
+	function set_mega_stage(
+		mega: Draft['megastructures'][number],
+		stage: string,
+	) {
+		mega.stage = stage;
+		mega.complete = stage === megastructure_final(mega.type);
+		schedule_commit();
+	}
+
 	function set_mega_type(mega: Draft['megastructures'][number], type: string) {
 		mega.type = type;
+		mega.stage = '';
+		mega.complete = false;
 		const info = megastructure_info(type);
 		const valid = mega_anchors(type).some((a) => a.id === mega.anchor);
 		if (info.placement === 'ring') mega.anchor = '';
@@ -870,7 +901,7 @@
 								stroke={info.color}
 								stroke-opacity={active ? 0.75 : 0.4}
 								stroke-width="7"
-								stroke-dasharray={mega.complete ? 'none' : '14 6'}
+								stroke-dasharray={mega_done(mega) ? 'none' : '14 6'}
 								transform="rotate({mega.angle})"
 								class="cursor-grab outline-none"
 								role="button"
@@ -896,7 +927,7 @@
 								stroke={info.color}
 								stroke-opacity={active ? 0.9 : 0.55}
 								stroke-width="2.5"
-								stroke-dasharray={mega.complete ? 'none' : '5 2'}
+								stroke-dasharray={mega_done(mega) ? 'none' : '5 2'}
 								class="cursor-pointer outline-none"
 								role="button"
 								tabindex="-1"
@@ -1041,7 +1072,7 @@
 									fill-opacity="0.85"
 									stroke={active ? '#e5322d' : 'rgba(0,0,0,0.5)'}
 									stroke-width={active ? 1.4 : 0.6}
-									stroke-dasharray={mega.complete ? 'none' : '2 1'}
+									stroke-dasharray={mega_done(mega) ? 'none' : '2 1'}
 								/>
 								{#if view_zoom > 0.7}
 									<text
@@ -1401,6 +1432,8 @@
 					{@const mega = selected_mega}
 					{@const info = megastructure_info(mega.type)}
 					{@const anchors = mega_anchors(mega.type)}
+					{@const stage = megastructure_stage(mega)}
+					{@const stages = megastructure_stages(mega.type)}
 					<section
 						class="flex flex-col gap-2.5 sf-panel sf-accent-bar p-3 ps-4 sf-fade-in"
 					>
@@ -1484,15 +1517,20 @@
 								</label>
 							</div>
 						{/if}
-						{#if !info.no_complete}
-							<label class="flex items-center gap-2 text-sm">
-								<input
-									type="checkbox"
-									class="checkbox"
-									bind:checked={mega.complete}
-									onchange={schedule_commit}
-								/>
-								{t('Already complete')}
+						{#if stages.length > 1}
+							<label class="flex flex-col gap-1">
+								<span class="label-text text-xs">{t('Stage')}</span>
+								<select
+									class="select bg-surface-100-900 ring-surface-200-800 text-sm"
+									value={stage}
+									onchange={(e) => set_mega_stage(mega, e.currentTarget.value)}
+								>
+									{#each stages as option (option)}
+										<option value={option}>
+											{stage_label(mega.type, option)}
+										</option>
+									{/each}
+								</select>
 							</label>
 						{/if}
 						<p class="text-xs text-surface-500 leading-relaxed">
@@ -1500,21 +1538,21 @@
 								{t(
 									'An orbital ring works as a starbase around its planet and needs an owner, so it can only start ruined. One restoration in the game rebuilds it for whoever restores it.',
 								)}
-							{:else if mega.type === 'habitat_central_complex_ruined' && mega.complete}
+							{:else if mega.type === 'habitat_central_complex_ruined' && mega_done(mega)}
 								{t(
 									'Starts as a finished habitat orbiting this planet, without an owner and ready to be colonized.',
 								)}
-							{:else if mega.type === 'dyson_swarm_2' && !mega.complete}
-								{t(
-									'Starts at the second stage and without an owner. One more stage in the game completes it.',
-								)}
-							{:else if mega.complete}
+							{:else if mega_done(mega)}
 								{t(
 									'Starts fully built and without an owner. Whoever claims the system gets it.',
 								)}
-							{:else}
+							{:else if stage === mega.type && !info.no_ruin}
 								{t(
 									'Starts ruined and without an owner. One restoration in the game brings it back to full power.',
+								)}
+							{:else}
+								{t(
+									'Starts at this stage and without an owner. Whoever claims the system can keep building the next stages in the game.',
 								)}
 							{/if}
 						</p>
@@ -1533,7 +1571,7 @@
 								)}
 							</p>
 						{/if}
-						{#if mega.type === 'dyson_sphere_ruined' && !mega.complete}
+						{#if mega.type === 'dyson_sphere_ruined' && !mega_done(mega)}
 							<p class="text-xs text-warning-500 leading-relaxed">
 								{t(
 									'When restored, it cools the system: molten and toxic planets become frozen and barren ones become frozen barren.',
