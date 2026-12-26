@@ -873,4 +873,7 @@ export const pt: Record<string, string> = {
 		'Quando restaurada, ela esfria o sistema: planetas derretidos e tóxicos viram congelados, e os estéreis viram estéreis gelados.',
 	'Requires the {dlc} DLC. Without it, the game will not create this megastructure.':
 		'Precisa da DLC {dlc}. Sem ela, o jogo não cria esta megaestrutura.',
+	'Already complete': 'Já completa',
+	'Starts fully built and without an owner. Whoever claims the system gets it.':
+		'Começa totalmente pronta e sem dono. Quem dominar o sistema fica com ela.',
 };

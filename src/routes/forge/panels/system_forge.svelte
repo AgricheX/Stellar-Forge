@@ -69,6 +69,7 @@
 			orbit: number;
 			angle: number;
 			anchor: string;
+			complete: boolean;
 		}[];
 	};
 	type Kind = 'body' | 'belt' | 'mega';
@@ -352,6 +353,7 @@
 			orbit: Math.round(outer + 30),
 			angle: (current.megastructures.length * 37) % 360,
 			anchor: default_anchor(type),
+			complete: false,
 		};
 		current.megastructures.push(mega);
 		selected = { kind: 'mega', id: mega.id };
@@ -850,7 +852,7 @@
 								stroke={info.color}
 								stroke-opacity={active ? 0.75 : 0.4}
 								stroke-width="7"
-								stroke-dasharray="14 6"
+								stroke-dasharray={mega.complete ? 'none' : '14 6'}
 								transform="rotate({mega.angle})"
 								class="cursor-grab outline-none"
 								role="button"
@@ -876,7 +878,7 @@
 								stroke={info.color}
 								stroke-opacity={active ? 0.9 : 0.55}
 								stroke-width="2.5"
-								stroke-dasharray="5 2"
+								stroke-dasharray={mega.complete ? 'none' : '5 2'}
 								class="cursor-pointer outline-none"
 								role="button"
 								tabindex="-1"
@@ -1021,7 +1023,7 @@
 									fill-opacity="0.85"
 									stroke={active ? '#e5322d' : 'rgba(0,0,0,0.5)'}
 									stroke-width={active ? 1.4 : 0.6}
-									stroke-dasharray="2 1"
+									stroke-dasharray={mega.complete ? 'none' : '2 1'}
 								/>
 								{#if view_zoom > 0.7}
 									<text
@@ -1453,10 +1455,23 @@
 								</label>
 							</div>
 						{/if}
+						<label class="flex items-center gap-2 text-sm">
+							<input
+								type="checkbox"
+								class="checkbox"
+								bind:checked={mega.complete}
+								onchange={schedule_commit}
+							/>
+							{t('Already complete')}
+						</label>
 						<p class="text-xs text-surface-500 leading-relaxed">
-							{t(
-								'Starts ruined and without an owner. One restoration in the game brings it back to full power.',
-							)}
+							{mega.complete ?
+								t(
+									'Starts fully built and without an owner. Whoever claims the system gets it.',
+								)
+							:	t(
+									'Starts ruined and without an owner. One restoration in the game brings it back to full power.',
+								)}
 						</p>
 						{#if info.dlc}
 							<p class="text-xs text-warning-500 leading-relaxed">
@@ -1473,7 +1488,7 @@
 								)}
 							</p>
 						{/if}
-						{#if mega.type === 'dyson_sphere_ruined'}
+						{#if mega.type === 'dyson_sphere_ruined' && !mega.complete}
 							<p class="text-xs text-warning-500 leading-relaxed">
 								{t(
 									'When restored, it cools the system: molten and toxic planets become frozen and barren ones become frozen barren.',
