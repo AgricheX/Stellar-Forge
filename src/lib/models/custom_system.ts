@@ -31,6 +31,15 @@ export const Belt = Schema.Struct({
 });
 export type Belt = typeof Belt.Type;
 
+export const Megastructure = Schema.Struct({
+	id: Schema.String,
+	type: Schema.String,
+	orbit: Schema.Number,
+	angle: Schema.Number,
+	anchor: Schema.String,
+});
+export type Megastructure = typeof Megastructure.Type;
+
 export const CustomSystem = Schema.Struct({
 	key: Schema.String,
 	name: Schema.String,
@@ -38,5 +47,8 @@ export const CustomSystem = Schema.Struct({
 	star_size: Schema.Number,
 	bodies: Schema.Array(Body),
 	belts: Schema.Array(Belt),
+	megastructures: Schema.optionalWith(Schema.Array(Megastructure), {
+		default: () => [],
+	}),
 });
 export type CustomSystem = typeof CustomSystem.Type;

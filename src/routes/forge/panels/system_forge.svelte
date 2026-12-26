@@ -12,6 +12,8 @@
 	import {
 		BELT_TYPES,
 		IDEAL_CLASS,
+		MEGASTRUCTURE_TYPES,
+		megastructure_info,
 		PLANET_CLASSES,
 		STAR_BODY_CLASSES,
 		STAR_CLASSES,
@@ -61,7 +63,15 @@
 			}[];
 		}[];
 		belts: { id: string; type: string; radius: number }[];
+		megastructures: {
+			id: string;
+			type: string;
+			orbit: number;
+			angle: number;
+			anchor: string;
+		}[];
 	};
+	type Kind = 'body' | 'belt' | 'mega';
 
 	const editor = get_editor();
 	const project = $derived(editor().project);
@@ -69,10 +79,10 @@
 
 	let systems = $state<Draft[]>([]);
 	let current_key = $state<string | null>(null);
-	let selected = $state<{ kind: 'body' | 'belt'; id: string } | null>(null);
+	let selected = $state<{ kind: Kind; id: string } | null>(null);
 	let view_zoom = $state(1);
 	let show_code = $state(false);
-	let dragging = $state<{ kind: 'body' | 'belt'; id: string } | null>(null);
+	let dragging = $state<{ kind: Kind; id: string } | null>(null);
 	let svg = $state<SVGSVGElement>();
 	let file_input = $state<HTMLInputElement>();
 	let commit_timer: ReturnType<typeof setTimeout> | null = null;
@@ -90,6 +100,11 @@
 	const selected_belt = $derived(
 		selected?.kind === 'belt' ?
 			current?.belts.find((belt) => belt.id === selected?.id)
+		:	undefined,
+	);
+	const selected_mega = $derived(
+		selected?.kind === 'mega' ?
+			current?.megastructures.find((mega) => mega.id === selected?.id)
 		:	undefined,
 	);
 	const assign_target = $derived(
@@ -195,6 +210,11 @@
 		);
 		for (const body of copy.bodies) body.id = uid();
 		for (const belt of copy.belts) belt.id = uid();
+		for (const mega of copy.megastructures) {
+			const body_index = current.bodies.findIndex((b) => b.id === mega.anchor);
+			mega.id = uid();
+			if (body_index >= 0) mega.anchor = copy.bodies[body_index]?.id ?? '';
+		}
 		systems.push(copy);
 		current_key = copy.key;
 		schedule_commit();
@@ -281,11 +301,94 @@
 		schedule_commit();
 	}
 
+	function mega_anchors(type: string) {
+		if (!current) return [];
+		const info = megastructure_info(type);
+		if (info.placement === 'ring') return [];
+		if (info.placement === 'star') {
+			return [
+				{ id: 'star', label: t('Main star'), class: current.star_class },
+				...current.bodies
+					.filter((b) => b.kind === 'star' && b.class !== 'pc_black_hole')
+					.map((b) => ({
+						id: b.id,
+						label: b.name || t(planet_info(b.class).name),
+						class: b.class,
+					})),
+			];
+		}
+		const all = [
+			{ id: 'star', label: t('Main star'), class: current.star_class },
+			...current.bodies.map((b) => ({
+				id: b.id,
+				label:
+					b.name || (b.home ? t('Home world') : t(planet_info(b.class).name)),
+				class: b.class,
+			})),
+		];
+		return info.needs ? all.filter((a) => info.needs?.includes(a.class)) : all;
+	}
+
+	function default_anchor(type: string): string {
+		const info = megastructure_info(type);
+		if (info.placement === 'free' || info.placement === 'ring') return '';
+		return mega_anchors(type)[0]?.id ?? '';
+	}
+
+	function add_megastructure() {
+		if (!current) return;
+		const outer = Math.max(
+			current.star_size + 10,
+			...current.bodies.map((b) => b.orbit),
+			...current.belts.map((b) => b.radius),
+		);
+		const type =
+			MEGASTRUCTURE_TYPES.find(
+				(info) => !current?.megastructures.some((m) => m.type === info.id),
+			)?.id ?? 'think_tank_ruined';
+		const mega = {
+			id: uid(),
+			type,
+			orbit: Math.round(outer + 30),
+			angle: (current.megastructures.length * 37) % 360,
+			anchor: default_anchor(type),
+		};
+		current.megastructures.push(mega);
+		selected = { kind: 'mega', id: mega.id };
+		schedule_commit();
+	}
+
+	function set_mega_type(mega: Draft['megastructures'][number], type: string) {
+		mega.type = type;
+		const info = megastructure_info(type);
+		const valid = mega_anchors(type).some((a) => a.id === mega.anchor);
+		if (info.placement === 'ring') mega.anchor = '';
+		else if (info.placement !== 'free' && !valid)
+			mega.anchor = default_anchor(type);
+		else if (info.placement === 'free' && mega.anchor && !valid)
+			mega.anchor = '';
+		schedule_commit();
+	}
+
+	function mega_position(mega: Draft['megastructures'][number]) {
+		if (!current) return { x: 0, y: 0 };
+		if (mega.anchor === 'star') return { x: 0, y: 0 };
+		const body = current.bodies.find((b) => b.id === mega.anchor);
+		if (body) return polar(body.orbit, body.angle);
+		return polar(mega.orbit, mega.angle);
+	}
+
 	function remove_selected() {
 		if (!current || !selected) return;
 		const id = selected.id;
-		if (selected.kind === 'body')
+		if (selected.kind === 'body') {
 			current.bodies = current.bodies.filter((b) => b.id !== id);
+			for (const mega of current.megastructures)
+				if (mega.anchor === id) mega.anchor = default_anchor(mega.type);
+		} else if (selected.kind === 'mega')
+			current.megastructures = current.megastructures.filter(
+				(m) => m.id !== id,
+			);
 		else current.belts = current.belts.filter((b) => b.id !== id);
 		selected = null;
 		schedule_commit();
@@ -326,6 +429,12 @@
 			body.orbit = Math.max(5, Math.round(orbit / snap) * snap);
 			body.angle =
 				Math.round(angle / (e.shiftKey ? 15 : 1)) * (e.shiftKey ? 15 : 1);
+		} else if (dragging.kind === 'mega') {
+			const mega = current.megastructures.find((m) => m.id === dragging?.id);
+			if (!mega || mega.anchor) return;
+			mega.orbit = Math.max(10, Math.round(orbit / snap) * snap);
+			mega.angle =
+				Math.round(angle / (e.shiftKey ? 15 : 1)) * (e.shiftKey ? 15 : 1);
 		} else {
 			const belt = current.belts.find((b) => b.id === dragging?.id);
 			if (belt) belt.radius = Math.max(10, Math.round(orbit / snap) * snap);
@@ -347,6 +456,7 @@
 			120,
 			...(current?.bodies.map((b) => b.orbit + b.size / 2 + 20) ?? []),
 			...(current?.belts.map((b) => b.radius + 20) ?? []),
+			...(current?.megastructures.map((m) => m.orbit + 20) ?? []),
 		) / view_zoom,
 	);
 
@@ -459,6 +569,7 @@
 		}
 		if (e.key === 'p' || e.key === 'P') add_body('planet');
 		if (e.key === 'b' || e.key === 'B') add_belt();
+		if (e.key === 'm' || e.key === 'M') add_megastructure();
 		if (e.key === 'r' || e.key === 'R') reroll();
 	}
 </script>
@@ -617,6 +728,13 @@
 					</button>
 					<button
 						class="btn btn-sm preset-tonal sf-glass"
+						title="M"
+						onclick={add_megastructure}
+					>
+						<Icons.Hexagon class="size-4" />{t('Megastructure')}
+					</button>
+					<button
+						class="btn btn-sm preset-tonal sf-glass"
 						title="R"
 						onclick={reroll}
 					>
@@ -721,6 +839,54 @@
 							/>
 						{/if}
 					{/each}
+					{#each current.megastructures as mega (mega.id)}
+						{@const info = megastructure_info(mega.type)}
+						{@const active =
+							selected?.kind === 'mega' && selected.id === mega.id}
+						{#if info.placement === 'ring'}
+							<circle
+								r={mega.orbit}
+								fill="none"
+								stroke={info.color}
+								stroke-opacity={active ? 0.75 : 0.4}
+								stroke-width="7"
+								stroke-dasharray="14 6"
+								transform="rotate({mega.angle})"
+								class="cursor-grab outline-none"
+								role="button"
+								tabindex="-1"
+								onpointerdown={(e) => {
+									e.stopPropagation();
+									selected = { kind: 'mega', id: mega.id };
+									dragging = { kind: 'mega', id: mega.id };
+								}}
+							/>
+						{:else if mega.type === 'dyson_sphere_ruined'}
+							{@const center = mega_position(mega)}
+							{@const anchor_body = current.bodies.find(
+								(b) => b.id === mega.anchor,
+							)}
+							<circle
+								cx={center.x}
+								cy={center.y}
+								r={anchor_body ?
+									body_radius(anchor_body.size) + 6
+								:	current.star_size * 0.42 + 8}
+								fill="none"
+								stroke={info.color}
+								stroke-opacity={active ? 0.9 : 0.55}
+								stroke-width="2.5"
+								stroke-dasharray="5 2"
+								class="cursor-pointer outline-none"
+								role="button"
+								tabindex="-1"
+								onpointerdown={(e) => {
+									e.stopPropagation();
+									selected = { kind: 'mega', id: mega.id };
+								}}
+							/>
+						{/if}
+					{/each}
 					{#each current.bodies as body (body.id)}
 						<circle
 							r={body.orbit}
@@ -821,6 +987,55 @@
 							>
 								{body.name || (body.home ? t('Home world') : t(info.name))}
 							</text>
+						{/if}
+					{/each}
+					{#each current.megastructures as mega, i (mega.id)}
+						{@const info = megastructure_info(mega.type)}
+						{@const active =
+							selected?.kind === 'mega' && selected.id === mega.id}
+						{#if info.placement !== 'ring' && mega.type !== 'dyson_sphere_ruined'}
+							{@const base = mega_position(mega)}
+							{@const offset =
+								mega.anchor ?
+									polar(14 * Math.max(1, view_radius / 180), i * 47 - 60)
+								:	{ x: 0, y: 0 }}
+							{@const position = { x: base.x + offset.x, y: base.y + offset.y }}
+							{@const scale = Math.max(1, view_radius / 180)}
+							<g
+								transform="translate({position.x} {position.y}) scale({scale})"
+								class={[
+									mega.anchor ? 'cursor-pointer' : 'cursor-grab',
+									'outline-none',
+								]}
+								role="button"
+								tabindex="-1"
+								onpointerdown={(e) => {
+									e.stopPropagation();
+									selected = { kind: 'mega', id: mega.id };
+									if (!mega.anchor) dragging = { kind: 'mega', id: mega.id };
+								}}
+							>
+								<polygon
+									points="0,-6 5.2,-3 5.2,3 0,6 -5.2,3 -5.2,-3"
+									fill={info.color}
+									fill-opacity="0.85"
+									stroke={active ? '#e5322d' : 'rgba(0,0,0,0.5)'}
+									stroke-width={active ? 1.4 : 0.6}
+									stroke-dasharray="2 1"
+								/>
+								{#if view_zoom > 0.7}
+									<text
+										y={6 + 6 / scale}
+										text-anchor="middle"
+										font-size={5.5 / Math.sqrt(view_zoom) / scale}
+										fill={active ? '#ffffff' : 'rgba(255,255,255,0.6)'}
+										font-family="Inter"
+										pointer-events="none"
+									>
+										{t(info.name)}
+									</text>
+								{/if}
+							</g>
 						{/if}
 					{/each}
 				</svg>
@@ -1162,6 +1377,110 @@
 							</label>
 						</div>
 					</section>
+				{:else if selected_mega}
+					{@const mega = selected_mega}
+					{@const info = megastructure_info(mega.type)}
+					{@const anchors = mega_anchors(mega.type)}
+					<section
+						class="flex flex-col gap-2.5 sf-panel sf-accent-bar p-3 ps-4 sf-fade-in"
+					>
+						<div class="flex items-center justify-between">
+							<div class="sf-tag">{t('Megastructure')}</div>
+							<button
+								class="sf-icon-btn size-7! hover:text-error-500"
+								title={t('Delete')}
+								onclick={remove_selected}
+							>
+								<Icons.Trash class="size-3.5 shrink-0" />
+							</button>
+						</div>
+						<label class="flex flex-col gap-1">
+							<span class="label-text text-xs">{t('Type')}</span>
+							<select
+								class="select bg-surface-100-900 ring-surface-200-800 text-sm"
+								value={mega.type}
+								onchange={(e) => set_mega_type(mega, e.currentTarget.value)}
+							>
+								{#each MEGASTRUCTURE_TYPES as option (option.id)}
+									<option value={option.id}>{t(option.name)}</option>
+								{/each}
+							</select>
+						</label>
+						{#if info.placement !== 'ring'}
+							<label class="flex flex-col gap-1">
+								<span class="label-text text-xs">{t('Location')}</span>
+								<select
+									class="select bg-surface-100-900 ring-surface-200-800 text-sm"
+									bind:value={mega.anchor}
+									onchange={schedule_commit}
+								>
+									{#if info.placement === 'free'}
+										<option value="">{t('Free position')}</option>
+									{/if}
+									{#each anchors as anchor (anchor.id)}
+										<option value={anchor.id}>{anchor.label}</option>
+									{/each}
+								</select>
+							</label>
+						{/if}
+						{#if info.placement !== 'free' && info.placement !== 'ring' && anchors.length === 0}
+							<p class="text-xs text-warning-500">
+								{info.id === 'matter_decompressor_ruined' ?
+									t('Add a black hole to this system to place it.')
+								:	t('Add a neutron star or pulsar to this system to place it.')}
+							</p>
+						{/if}
+						{#if !mega.anchor}
+							<div class="grid grid-cols-2 gap-2">
+								<label class="flex flex-col gap-1">
+									<span class="label-text text-xs">{t('Orbit')}</span>
+									<input
+										type="number"
+										min="10"
+										class="input bg-surface-100-900 ring-surface-200-800"
+										bind:value={mega.orbit}
+										onchange={schedule_commit}
+									/>
+								</label>
+								<label class="flex flex-col gap-1">
+									<span class="label-text text-xs">{t('Angle')}</span>
+									<input
+										type="number"
+										class="input bg-surface-100-900 ring-surface-200-800"
+										bind:value={mega.angle}
+										onchange={schedule_commit}
+									/>
+								</label>
+							</div>
+						{/if}
+						<p class="text-xs text-surface-500 leading-relaxed">
+							{t(
+								'Starts ruined and without an owner. One restoration in the game brings it back to full power.',
+							)}
+						</p>
+						{#if info.dlc}
+							<p class="text-xs text-warning-500 leading-relaxed">
+								{t(
+									'Requires the {dlc} DLC. Without it, the game will not create this megastructure.',
+									{ dlc: info.dlc },
+								)}
+							</p>
+						{/if}
+						{#if info.placement === 'ring'}
+							<p class="text-xs text-surface-500 leading-relaxed">
+								{t(
+									'Placed as four ring sections on this orbit. Keep planets away from it.',
+								)}
+							</p>
+						{/if}
+						{#if mega.type === 'dyson_sphere_ruined'}
+							<p class="text-xs text-warning-500 leading-relaxed">
+								{t(
+									'When restored, it cools the system: molten and toxic planets become frozen and barren ones become frozen barren.',
+								)}
+							</p>
+						{/if}
+					</section>
 				{:else}
 					<section class="flex flex-col gap-1.5">
 						<div class="sf-tag">{t('Bodies')}</div>
@@ -1204,6 +1523,24 @@
 									class="font-mono text-[0.65rem] text-surface-500 w-8 text-right"
 								>
 									{belt.radius}
+								</span>
+							</button>
+						{/each}
+						{#each current.megastructures as mega (mega.id)}
+							{@const info = megastructure_info(mega.type)}
+							<button
+								class="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-surface-200-800/60"
+								onclick={() => (selected = { kind: 'mega', id: mega.id })}
+							>
+								<Icons.Hexagon
+									class="size-3 shrink-0"
+									style="color: {info.color}"
+								/>
+								<span class="text-sm grow truncate">{t(info.name)}</span>
+								<span
+									class="font-mono text-[0.65rem] text-surface-500 w-8 text-right"
+								>
+									{mega.anchor ? '·' : mega.orbit}
 								</span>
 							</button>
 						{/each}

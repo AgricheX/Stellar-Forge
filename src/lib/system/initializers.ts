@@ -1,5 +1,10 @@
-import type { Body, CustomSystem, Moon } from '$lib/models/custom_system';
-import { IDEAL_CLASS } from './data';
+import type {
+	Body,
+	CustomSystem,
+	Megastructure,
+	Moon,
+} from '$lib/models/custom_system';
+import { IDEAL_CLASS, megastructure_info } from './data';
 
 function quote(value: string): string {
 	return `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
@@ -42,9 +47,23 @@ function moon_code(
 	return lines.join('\n');
 }
 
+function anchor_target(system: CustomSystem, anchor: string): string {
+	return `${system.key}_${anchor.replace(/[^a-z0-9_]/gi, '_')}`;
+}
+
+function anchored(system: CustomSystem, anchor: string): boolean {
+	return system.megastructures.some(
+		(mega) =>
+			mega.anchor === anchor &&
+			megastructure_info(mega.type).placement !== 'ring' &&
+			!(mega.type === 'dyson_sphere_ruined' && anchor === 'star'),
+	);
+}
+
 function body_code(
 	body: Body,
 	previous: { orbit: number; angle: number },
+	target: string | null,
 ): string {
 	const tab = '\t';
 	const lines = [`${tab}planet = {`];
@@ -56,6 +75,13 @@ function body_code(
 		`${tab}\tsize = ${round(body.size)}`,
 		`${tab}\thas_ring = ${body.ring ? 'yes' : 'no'}`,
 	);
+	if (target) {
+		lines.push(
+			`${tab}\tinit_effect = {`,
+			`${tab}\t\tsave_event_target_as = ${target}`,
+			`${tab}\t}`,
+		);
+	}
 	if (body.kind === 'planet' && body.home) {
 		lines.push(
 			`${tab}\thome_planet = yes`,
@@ -113,6 +139,13 @@ export function system_code(system: CustomSystem): string {
 		`\t\torbit_angle = 1`,
 		`\t\tsize = ${round(system.star_size)}`,
 		`\t\thas_ring = no`,
+		...(anchored(system, 'star') ?
+			[
+				`\t\tinit_effect = {`,
+				`\t\t\tsave_event_target_as = ${anchor_target(system, 'star')}`,
+				`\t\t}`,
+			]
+		:	[]),
 		`\t}`,
 	);
 	for (const belt of system.belts.toSorted((a, b) => a.radius - b.radius)) {
@@ -125,11 +158,46 @@ export function system_code(system: CustomSystem): string {
 	}
 	let previous = { orbit: 0, angle: 0 };
 	for (const body of sorted_bodies(system)) {
-		lines.push(body_code(body, previous));
+		lines.push(
+			body_code(
+				body,
+				previous,
+				anchored(system, body.id) ? anchor_target(system, body.id) : null,
+			),
+		);
 		previous = { orbit: body.orbit, angle: body.angle };
 	}
+	const megas = system.megastructures.flatMap((mega) =>
+		megastructure_code(system, mega),
+	);
+	if (megas.length > 0) lines.push('\tinit_effect = {', ...megas, '\t}');
 	lines.push('}');
 	return lines.join('\n');
+}
+
+function megastructure_code(
+	system: CustomSystem,
+	mega: Megastructure,
+): string[] {
+	const info = megastructure_info(mega.type);
+	const type = quote(mega.type);
+	if (info.placement === 'ring')
+		return [0, 90, 180, 270].map(
+			(offset) =>
+				`\t\tspawn_megastructure = { type = ${type} orbit_angle = ${normalize_angle(mega.angle + offset)} orbit_distance = ${round(mega.orbit)} }`,
+		);
+	if (mega.type === 'dyson_sphere_ruined' && mega.anchor === 'star')
+		return [`\t\tspawn_megastructure = { type = ${type} }`];
+	const has_anchor =
+		mega.anchor === 'star' ||
+		system.bodies.some((body) => body.id === mega.anchor);
+	if (has_anchor)
+		return [
+			`\t\tspawn_megastructure = { type = ${type} location = event_target:${anchor_target(system, mega.anchor)} }`,
+		];
+	return [
+		`\t\tspawn_megastructure = { type = ${type} orbit_angle = ${normalize_angle(mega.angle)} orbit_distance = ${round(mega.orbit)} }`,
+	];
 }
 
 export function initializers_file(
