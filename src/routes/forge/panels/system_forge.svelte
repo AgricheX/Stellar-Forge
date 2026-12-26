@@ -318,6 +318,20 @@
 					})),
 			];
 		}
+		if (info.placement === 'planet') {
+			return current.bodies
+				.filter(
+					(b) =>
+						b.kind === 'planet' &&
+						(!info.needs || info.needs.includes(b.class)),
+				)
+				.map((b) => ({
+					id: b.id,
+					label:
+						b.name || (b.home ? t('Home world') : t(planet_info(b.class).name)),
+					class: b.class,
+				}));
+		}
 		const all = [
 			{ id: 'star', label: t('Main star'), class: current.star_class },
 			...current.bodies.map((b) => ({
@@ -333,7 +347,11 @@
 	function default_anchor(type: string): string {
 		const info = megastructure_info(type);
 		if (info.placement === 'free' || info.placement === 'ring') return '';
-		return mega_anchors(type)[0]?.id ?? '';
+		const anchors = mega_anchors(type);
+		const free = anchors.find(
+			(a) => !current?.megastructures.some((m) => m.anchor === a.id),
+		);
+		return (free ?? anchors[0])?.id ?? '';
 	}
 
 	function add_megastructure() {
@@ -1403,9 +1421,16 @@
 								value={mega.type}
 								onchange={(e) => set_mega_type(mega, e.currentTarget.value)}
 							>
-								{#each MEGASTRUCTURE_TYPES as option (option.id)}
-									<option value={option.id}>{t(option.name)}</option>
-								{/each}
+								<optgroup label={t('Megastructures')}>
+									{#each MEGASTRUCTURE_TYPES.filter((o) => !o.group) as option (option.id)}
+										<option value={option.id}>{t(option.name)}</option>
+									{/each}
+								</optgroup>
+								<optgroup label={t('Medium and small structures')}>
+									{#each MEGASTRUCTURE_TYPES.filter((o) => o.group === 'mid') as option (option.id)}
+										<option value={option.id}>{t(option.name)}</option>
+									{/each}
+								</optgroup>
 							</select>
 						</label>
 						{#if info.placement !== 'ring'}
@@ -1429,6 +1454,10 @@
 							<p class="text-xs text-warning-500">
 								{info.id === 'matter_decompressor_ruined' ?
 									t('Add a black hole to this system to place it.')
+								: info.id === 'orbital_arc_furnace_destroyed' ?
+									t('Add a molten planet to this system to place it.')
+								: info.placement === 'planet' ?
+									t('Add a planet to this system to place it.')
 								:	t('Add a neutron star or pulsar to this system to place it.')}
 							</p>
 						{/if}
@@ -1455,23 +1484,39 @@
 								</label>
 							</div>
 						{/if}
-						<label class="flex items-center gap-2 text-sm">
-							<input
-								type="checkbox"
-								class="checkbox"
-								bind:checked={mega.complete}
-								onchange={schedule_commit}
-							/>
-							{t('Already complete')}
-						</label>
+						{#if !info.no_complete}
+							<label class="flex items-center gap-2 text-sm">
+								<input
+									type="checkbox"
+									class="checkbox"
+									bind:checked={mega.complete}
+									onchange={schedule_commit}
+								/>
+								{t('Already complete')}
+							</label>
+						{/if}
 						<p class="text-xs text-surface-500 leading-relaxed">
-							{mega.complete ?
-								t(
+							{#if info.no_complete}
+								{t(
+									'An orbital ring works as a starbase around its planet and needs an owner, so it can only start ruined. One restoration in the game rebuilds it for whoever restores it.',
+								)}
+							{:else if mega.type === 'habitat_central_complex_ruined' && mega.complete}
+								{t(
+									'Starts as a finished habitat orbiting this planet, without an owner and ready to be colonized.',
+								)}
+							{:else if mega.type === 'dyson_swarm_2' && !mega.complete}
+								{t(
+									'Starts at the second stage and without an owner. One more stage in the game completes it.',
+								)}
+							{:else if mega.complete}
+								{t(
 									'Starts fully built and without an owner. Whoever claims the system gets it.',
-								)
-							:	t(
+								)}
+							{:else}
+								{t(
 									'Starts ruined and without an owner. One restoration in the game brings it back to full power.',
 								)}
+							{/if}
 						</p>
 						{#if info.dlc}
 							<p class="text-xs text-warning-500 leading-relaxed">
