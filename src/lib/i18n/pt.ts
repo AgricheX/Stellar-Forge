@@ -876,4 +876,20 @@ export const pt: Record<string, string> = {
 	'Already complete': 'Já completa',
 	'Starts fully built and without an owner. Whoever claims the system gets it.':
 		'Começa totalmente pronta e sem dono. Quem dominar o sistema fica com ela.',
+	Megastructures: 'Megaestruturas',
+	'Medium and small structures': 'Estruturas médias e pequenas',
+	Habitat: 'Habitat',
+	'Orbital Ring': 'Anel Orbital',
+	'Arc Furnace': 'Fornalha de Arco',
+	'Dyson Swarm': 'Enxame de Dyson',
+	'Add a molten planet to this system to place it.':
+		'Adicione um planeta derretido a este sistema para colocá-la.',
+	'Add a planet to this system to place it.':
+		'Adicione um planeta a este sistema para colocá-la.',
+	'An orbital ring works as a starbase around its planet and needs an owner, so it can only start ruined. One restoration in the game rebuilds it for whoever restores it.':
+		'O anel orbital funciona como uma base estelar em volta do planeta e precisa de dono, então ele só pode começar arruinado. Uma restauração no jogo o reconstrói para quem restaurar.',
+	'Starts as a finished habitat orbiting this planet, without an owner and ready to be colonized.':
+		'Começa como um habitat pronto orbitando este planeta, sem dono e pronto para ser colonizado.',
+	'Starts at the second stage and without an owner. One more stage in the game completes it.':
+		'Começa no segundo estágio e sem dono. Mais um estágio no jogo o completa.',
 };

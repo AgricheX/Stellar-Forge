@@ -173,7 +173,10 @@ export function system_code(system: CustomSystem): string {
 }
 
 function complete_type(type: string): string {
-	return type.replace(/_ruined$/, '_restored');
+	return (
+		megastructure_info(type).complete_id ??
+		type.replace(/_ruined$/, '_restored')
+	);
 }
 
 function ring_bodies(system: CustomSystem): Body[] {
@@ -202,22 +205,75 @@ function ring_bodies(system: CustomSystem): Body[] {
 		);
 }
 
+function habitat_code(
+	system: CustomSystem,
+	mega: Megastructure,
+	target: string,
+): string[] {
+	if (!mega.complete)
+		return [
+			`\t\tevent_target:${target} = { set_planet_flag = habitat_build_site }`,
+			`\t\tspawn_megastructure = { type = "habitat_central_complex_ruined" coords_from = event_target:${target} }`,
+		];
+	const index = system.megastructures
+		.filter(
+			(other) =>
+				other.complete &&
+				other.anchor === mega.anchor &&
+				other.type === mega.type,
+		)
+		.findIndex((other) => other.id === mega.id);
+	return [
+		`\t\tspawn_planet = {`,
+		`\t\t\tclass = "pc_habitat"`,
+		`\t\t\tlocation = event_target:${target}`,
+		`\t\t\torbit_location = yes`,
+		`\t\t\torbit_angle_offset = ${normalize_angle(135 + index * 90)}`,
+		`\t\t\torbit_distance_offset = 9.899`,
+		`\t\t\tsize = 6`,
+		`\t\t\thas_ring = no`,
+		`\t\t\tinit_effect = {`,
+		`\t\t\t\tset_planet_entity = { entity = "habitat_phase_03_entity" }`,
+		`\t\t\t\tclear_blockers = yes`,
+		`\t\t\t\tset_planet_flag = megastructure`,
+		`\t\t\t\tset_planet_flag = habitat`,
+		`\t\t\t\tset_planet_flag = habitat_level_1`,
+		`\t\t\t}`,
+		`\t\t}`,
+		`\t\tevent_target:${target} = { set_planet_flag = has_megastructure }`,
+		`\t\tset_star_flag = has_habitat`,
+	];
+}
+
+function host_flags(mega: Megastructure, target: string): string[] {
+	if (mega.type === 'orbital_ring_ruined')
+		return [
+			`\t\tevent_target:${target} = { set_planet_flag = ruined_orbital_ring_planet }`,
+		];
+	if (mega.type === 'orbital_arc_furnace_destroyed')
+		return mega.complete ?
+				[
+					`\t\tevent_target:${target} = { set_planet_flag = has_megastructure set_planet_flag = has_arc_furnace set_planet_entity = { entity = invisible_turret_entity } }`,
+				]
+			:	[`\t\tevent_target:${target} = { set_planet_flag = has_megastructure }`];
+	return [];
+}
+
 function megastructure_code(
 	system: CustomSystem,
 	mega: Megastructure,
 ): string[] {
 	const info = megastructure_info(mega.type);
-	const type = quote(mega.complete ? complete_type(mega.type) : mega.type);
+	const complete = mega.complete && !info.no_complete;
+	const type = quote(complete ? complete_type(mega.type) : mega.type);
 	const extra =
-		mega.complete && mega.type === 'gateway_ruined' ?
+		complete && mega.type === 'gateway_ruined' ?
 			' init_effect = { activate_gateway = this }'
 		:	'';
 	const flag =
-		mega.complete && info.star_flag ?
-			[`\t\tset_star_flag = ${info.star_flag}`]
-		:	[];
+		complete && info.star_flag ? [`\t\tset_star_flag = ${info.star_flag}`] : [];
 	if (info.placement === 'ring') {
-		if (mega.complete) return [];
+		if (complete) return [];
 		return [0, 90, 180, 270].map(
 			(offset) =>
 				`\t\tspawn_megastructure = { type = ${type} orbit_angle = ${normalize_angle(mega.angle + offset)} orbit_distance = ${round(mega.orbit)} }`,
@@ -228,13 +284,19 @@ function megastructure_code(
 	const has_anchor =
 		mega.anchor === 'star' ||
 		system.bodies.some((body) => body.id === mega.anchor);
-	if (has_anchor)
+	if (!has_anchor) {
+		if (info.placement === 'planet') return [];
 		return [
-			`\t\tspawn_megastructure = { type = ${type} location = event_target:${anchor_target(system, mega.anchor)}${extra} }`,
+			`\t\tspawn_megastructure = { type = ${type} orbit_angle = ${normalize_angle(mega.angle)} orbit_distance = ${round(mega.orbit)}${extra} }`,
 			...flag,
 		];
+	}
+	const target = anchor_target(system, mega.anchor);
+	if (mega.type === 'habitat_central_complex_ruined')
+		return habitat_code(system, { ...mega, complete }, target);
 	return [
-		`\t\tspawn_megastructure = { type = ${type} orbit_angle = ${normalize_angle(mega.angle)} orbit_distance = ${round(mega.orbit)}${extra} }`,
+		...host_flags({ ...mega, complete }, target),
+		`\t\tspawn_megastructure = { type = ${type} planet = event_target:${target}${extra} }`,
 		...flag,
 	];
 }

@@ -307,10 +307,13 @@ type MegastructureInfo = {
 	id: string;
 	name: string;
 	color: string;
-	placement: 'free' | 'star' | 'body' | 'ring';
+	placement: 'free' | 'star' | 'body' | 'ring' | 'planet';
 	needs?: readonly string[];
 	dlc?: string;
 	star_flag?: string;
+	group?: 'mid';
+	complete_id?: string;
+	no_complete?: boolean;
 };
 
 export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
@@ -403,6 +406,42 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 		name: 'Hyper Relay',
 		color: '#5ad8c8',
 		placement: 'free',
+	},
+	{
+		id: 'habitat_central_complex_ruined',
+		group: 'mid',
+		name: 'Habitat',
+		color: '#f0c27a',
+		placement: 'planet',
+		complete_id: 'pc_habitat',
+	},
+	{
+		id: 'orbital_ring_ruined',
+		group: 'mid',
+		dlc: 'Overlord',
+		name: 'Orbital Ring',
+		color: '#9fb4ff',
+		placement: 'planet',
+		no_complete: true,
+	},
+	{
+		id: 'orbital_arc_furnace_destroyed',
+		group: 'mid',
+		dlc: 'Machine Age',
+		name: 'Arc Furnace',
+		color: '#ff9a4a',
+		placement: 'planet',
+		needs: ['pc_molten'],
+		complete_id: 'orbital_arc_furnace_restored',
+	},
+	{
+		id: 'dyson_swarm_2',
+		group: 'mid',
+		dlc: 'Machine Age',
+		name: 'Dyson Swarm',
+		color: '#ffe08a',
+		placement: 'star',
+		complete_id: 'dyson_swarm_3',
 	},
 ];
 
