@@ -17,6 +17,8 @@
 	import { bump_version, MOD_TAGS } from '$lib/models/mod_info';
 	import { generate_stellaris_galaxy } from '$lib/generate_galaxy_txt';
 	import { toaster } from '$lib/toaster';
+	import { has_home_planet } from '$lib/system/initializers';
+	import { Option } from 'effect';
 
 	const editor = get_editor();
 	const project = $derived(editor().project);
@@ -62,6 +64,22 @@
 		project.solar_systems.filter((system) => system.is_spawn).length,
 	);
 	const has_systems = $derived(project.solar_systems.length > 0);
+	const homeless_designs = $derived.by(() => {
+		const designs = new Map(
+			project.custom_systems.map((system) => [system.key, system]),
+		);
+		const names: string[] = [];
+		for (const map of maps)
+			for (const system of map.solar_systems) {
+				if (!system.is_spawn) continue;
+				const key = Option.getOrUndefined(system.initializer);
+				const design = key ? designs.get(key) : undefined;
+				const name = design?.name || design?.key;
+				if (design && name && !has_home_planet(design) && !names.includes(name))
+					names.push(name);
+			}
+		return names;
+	});
 	const any_systems = $derived(
 		maps.some((map) => map.solar_systems.length > 0),
 	);
@@ -201,6 +219,21 @@
 					/>
 					<span>
 						{t('Your galaxy has no star systems yet. Go to Generate first.')}
+					</span>
+				</div>
+			{/if}
+			{#if homeless_designs.length > 0}
+				<div
+					class="flex gap-3 rounded-md border border-warning-500/40 bg-warning-500/10 px-3 py-2 text-sm"
+				>
+					<Icons.TriangleAlert
+						class="size-4 text-warning-500 shrink-0 mt-0.5"
+					/>
+					<span>
+						{t(
+							'These star system designs are on a spawn point but have no home world, so the game will replace them with a random starting system: {names}. Open System Forge and mark a planet as the home world.',
+							{ names: homeless_designs.join(', ') },
+						)}
 					</span>
 				</div>
 			{/if}

@@ -843,4 +843,6 @@ export const pt: Record<string, string> = {
 		'Pinte com o dedo, comece de um modelo ou deixe a sorte decidir.',
 	'Move the map': 'Mover o mapa',
 	'Use the tool': 'Usar a ferramenta',
+	'These star system designs are on a spawn point but have no home world, so the game will replace them with a random starting system: {names}. Open System Forge and mark a planet as the home world.':
+		'Estes sistemas estelares desenhados estão num ponto de spawn, mas não têm mundo natal, então o jogo vai trocá-los por um sistema inicial aleatório: {names}. Abra o System Forge e marque um planeta como mundo natal.',
 };
