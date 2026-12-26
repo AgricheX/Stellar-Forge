@@ -118,6 +118,7 @@ function parse_system(key: string, entries: Entries): CustomSystem {
 		star_size: Math.round(star_size),
 		bodies,
 		belts,
+		megastructures: [],
 	};
 }
 

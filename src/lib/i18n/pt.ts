@@ -845,4 +845,32 @@ export const pt: Record<string, string> = {
 	'Use the tool': 'Usar a ferramenta',
 	'These star system designs are on a spawn point but have no home world, so the game will replace them with a random starting system: {names}. Open System Forge and mark a planet as the home world.':
 		'Estes sistemas estelares desenhados estão num ponto de spawn, mas não têm mundo natal, então o jogo vai trocá-los por um sistema inicial aleatório: {names}. Abra o System Forge e marque um planeta como mundo natal.',
+	Megastructure: 'Megaestrutura',
+	'Ring World': 'Mundo Anel',
+	'Dyson Sphere': 'Esfera de Dyson',
+	'Matter Decompressor': 'Descompressor de Matéria',
+	'Quantum Catapult': 'Catapulta Quântica',
+	'Science Nexus': 'Nexus Científico',
+	'Sentry Array': 'Rede de Sentinelas',
+	'Strategic Coordination Center': 'Centro de Coordenação Estratégica',
+	'Mega Art Installation': 'Mega Instalação de Arte',
+	'Interstellar Assembly': 'Assembleia Interestelar',
+	'Mega Shipyard': 'Megaestaleiro',
+	Gateway: 'Portal',
+	'Hyper Relay': 'Hiper-retransmissor',
+	Location: 'Local',
+	'Free position': 'Posição livre',
+	'Main star': 'Estrela principal',
+	'Add a black hole to this system to place it.':
+		'Adicione um buraco negro a este sistema para colocá-la.',
+	'Add a neutron star or pulsar to this system to place it.':
+		'Adicione uma estrela de nêutrons ou um pulsar a este sistema para colocá-la.',
+	'Starts ruined and without an owner. One restoration in the game brings it back to full power.':
+		'Começa arruinada e sem dono. Uma restauração no jogo a deixa com capacidade total.',
+	'Placed as four ring sections on this orbit. Keep planets away from it.':
+		'Fica como quatro seções de anel nesta órbita. Mantenha os planetas longe dela.',
+	'When restored, it cools the system: molten and toxic planets become frozen and barren ones become frozen barren.':
+		'Quando restaurada, ela esfria o sistema: planetas derretidos e tóxicos viram congelados, e os estéreis viram estéreis gelados.',
+	'Requires the {dlc} DLC. Without it, the game will not create this megastructure.':
+		'Precisa da DLC {dlc}. Sem ela, o jogo não cria esta megaestrutura.',
 };

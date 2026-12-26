@@ -40,6 +40,7 @@ export function blank_system(name: string, key: string): CustomSystem {
 		star_class: 'sc_g',
 		star_size: 30,
 		belts: [],
+		megastructures: [],
 		bodies: [
 			make_body({ class: 'pc_molten', orbit: 40, angle: 30, size: 8 }),
 			make_body({
@@ -67,6 +68,7 @@ export function home_system(name: string, key: string): CustomSystem {
 		star_class: 'sc_g',
 		star_size: 30,
 		belts: [{ id: uid(), type: 'rocky_asteroid_belt', radius: 100 }],
+		megastructures: [],
 		bodies: [
 			make_body({ class: 'pc_molten', orbit: 35, angle: 20, size: 7 }),
 			make_body({ class: 'pc_barren', orbit: 55, angle: 200, size: 10 }),
@@ -177,6 +179,7 @@ export function random_system(
 		star_size: Math.round(between(22, 36)),
 		bodies,
 		belts,
+		megastructures: [],
 	};
 }
 

@@ -303,6 +303,110 @@ export const BELT_TYPES = [
 	{ id: 'icy_asteroid_belt', name: 'Icy', color: '#a8d0e6' },
 ] as const;
 
+type MegastructureInfo = {
+	id: string;
+	name: string;
+	color: string;
+	placement: 'free' | 'star' | 'body' | 'ring';
+	needs?: readonly string[];
+	dlc?: string;
+};
+
+export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
+	{
+		id: 'ring_world_ruined',
+		dlc: 'Utopia',
+		name: 'Ring World',
+		color: '#9ad08a',
+		placement: 'ring',
+	},
+	{
+		id: 'dyson_sphere_ruined',
+		dlc: 'Utopia',
+		name: 'Dyson Sphere',
+		color: '#ffcf5a',
+		placement: 'star',
+	},
+	{
+		id: 'matter_decompressor_ruined',
+		dlc: 'MegaCorp',
+		name: 'Matter Decompressor',
+		color: '#c58cff',
+		placement: 'body',
+		needs: ['sc_black_hole', 'pc_black_hole'],
+	},
+	{
+		id: 'quantum_catapult_ruined',
+		dlc: 'Overlord',
+		name: 'Quantum Catapult',
+		color: '#7fe3ff',
+		placement: 'body',
+		needs: ['sc_neutron_star', 'sc_pulsar', 'pc_neutron_star', 'pc_pulsar'],
+	},
+	{
+		id: 'think_tank_ruined',
+		dlc: 'Utopia',
+		name: 'Science Nexus',
+		color: '#6fb6ff',
+		placement: 'free',
+	},
+	{
+		id: 'spy_orb_ruined',
+		dlc: 'Utopia',
+		name: 'Sentry Array',
+		color: '#ff8f6a',
+		placement: 'free',
+	},
+	{
+		id: 'strategic_coordination_center_ruined',
+		dlc: 'MegaCorp',
+		name: 'Strategic Coordination Center',
+		color: '#ff5a5a',
+		placement: 'free',
+	},
+	{
+		id: 'mega_art_installation_ruined',
+		dlc: 'MegaCorp',
+		name: 'Mega Art Installation',
+		color: '#ff7ad9',
+		placement: 'free',
+	},
+	{
+		id: 'interstellar_assembly_ruined',
+		dlc: 'MegaCorp',
+		name: 'Interstellar Assembly',
+		color: '#8ef0b8',
+		placement: 'free',
+	},
+	{
+		id: 'mega_shipyard_ruined',
+		dlc: 'Federations',
+		name: 'Mega Shipyard',
+		color: '#b8c4d6',
+		placement: 'free',
+	},
+	{
+		id: 'gateway_ruined',
+		name: 'Gateway',
+		color: '#a08cff',
+		placement: 'free',
+	},
+	{
+		id: 'hyper_relay_ruined',
+		dlc: 'Overlord',
+		name: 'Hyper Relay',
+		color: '#5ad8c8',
+		placement: 'free',
+	},
+];
+
+export function megastructure_info(id: string): MegastructureInfo {
+	return (
+		MEGASTRUCTURE_TYPES.find((type) => type.id === id) ??
+		MEGASTRUCTURE_TYPES[0]!
+	);
+}
+
 export function star_info(id: string): StarClassInfo {
 	return STAR_CLASSES.find((star) => star.id === id) ?? STAR_CLASSES[4]!;
 }
