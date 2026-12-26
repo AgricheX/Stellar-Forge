@@ -310,6 +310,7 @@ type MegastructureInfo = {
 	placement: 'free' | 'star' | 'body' | 'ring';
 	needs?: readonly string[];
 	dlc?: string;
+	star_flag?: string;
 };
 
 export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
@@ -329,6 +330,7 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	},
 	{
 		id: 'matter_decompressor_ruined',
+		star_flag: 'matter_decompressor_built',
 		dlc: 'MegaCorp',
 		name: 'Matter Decompressor',
 		color: '#c58cff',
@@ -359,6 +361,7 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	},
 	{
 		id: 'strategic_coordination_center_ruined',
+		star_flag: 'strategic_coordination_center_built',
 		dlc: 'MegaCorp',
 		name: 'Strategic Coordination Center',
 		color: '#ff5a5a',
@@ -366,6 +369,7 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	},
 	{
 		id: 'mega_art_installation_ruined',
+		star_flag: 'mega_art_installation_built',
 		dlc: 'MegaCorp',
 		name: 'Mega Art Installation',
 		color: '#ff7ad9',
@@ -373,6 +377,7 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	},
 	{
 		id: 'interstellar_assembly_ruined',
+		star_flag: 'interstellar_assembly_built',
 		dlc: 'MegaCorp',
 		name: 'Interstellar Assembly',
 		color: '#8ef0b8',
@@ -380,6 +385,7 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	},
 	{
 		id: 'mega_shipyard_ruined',
+		star_flag: 'mega_shipyard_built',
 		dlc: 'Federations',
 		name: 'Mega Shipyard',
 		color: '#b8c4d6',

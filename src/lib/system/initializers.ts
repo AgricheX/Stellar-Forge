@@ -19,12 +19,6 @@ function normalize_angle(value: number): number {
 	return angle < 0 ? angle + 360 : angle;
 }
 
-function sorted_bodies(system: CustomSystem): Body[] {
-	return system.bodies.toSorted(
-		(a, b) => a.orbit - b.orbit || a.angle - b.angle,
-	);
-}
-
 function sorted_moons(body: Body): Moon[] {
 	return body.moons.toSorted((a, b) => a.orbit - b.orbit || a.angle - b.angle);
 }
@@ -157,7 +151,10 @@ export function system_code(system: CustomSystem): string {
 		);
 	}
 	let previous = { orbit: 0, angle: 0 };
-	for (const body of sorted_bodies(system)) {
+	const all_bodies = [...system.bodies, ...ring_bodies(system)].toSorted(
+		(a, b) => a.orbit - b.orbit || a.angle - b.angle,
+	);
+	for (const body of all_bodies) {
 		lines.push(
 			body_code(
 				body,
@@ -175,17 +172,57 @@ export function system_code(system: CustomSystem): string {
 	return lines.join('\n');
 }
 
+function complete_type(type: string): string {
+	return type.replace(/_ruined$/, '_restored');
+}
+
+function ring_bodies(system: CustomSystem): Body[] {
+	return system.megastructures
+		.filter(
+			(mega) =>
+				mega.complete && megastructure_info(mega.type).placement === 'ring',
+		)
+		.flatMap((mega) =>
+			Array.from({ length: 12 }, (_, i) => ({
+				id: `${mega.id}_${i}`,
+				kind: 'planet' as const,
+				name: '',
+				class: [
+					'pc_ringworld_tech',
+					'pc_ringworld_seam',
+					'pc_ringworld_habitable',
+				][i % 3]!,
+				orbit: mega.orbit,
+				angle: mega.angle + i * 30,
+				size: 10,
+				ring: false,
+				home: false,
+				moons: [],
+			})),
+		);
+}
+
 function megastructure_code(
 	system: CustomSystem,
 	mega: Megastructure,
 ): string[] {
 	const info = megastructure_info(mega.type);
-	const type = quote(mega.type);
-	if (info.placement === 'ring')
+	const type = quote(mega.complete ? complete_type(mega.type) : mega.type);
+	const extra =
+		mega.complete && mega.type === 'gateway_ruined' ?
+			' init_effect = { activate_gateway = this }'
+		:	'';
+	const flag =
+		mega.complete && info.star_flag ?
+			[`\t\tset_star_flag = ${info.star_flag}`]
+		:	[];
+	if (info.placement === 'ring') {
+		if (mega.complete) return [];
 		return [0, 90, 180, 270].map(
 			(offset) =>
 				`\t\tspawn_megastructure = { type = ${type} orbit_angle = ${normalize_angle(mega.angle + offset)} orbit_distance = ${round(mega.orbit)} }`,
 		);
+	}
 	if (mega.type === 'dyson_sphere_ruined' && mega.anchor === 'star')
 		return [`\t\tspawn_megastructure = { type = ${type} }`];
 	const has_anchor =
@@ -193,10 +230,12 @@ function megastructure_code(
 		system.bodies.some((body) => body.id === mega.anchor);
 	if (has_anchor)
 		return [
-			`\t\tspawn_megastructure = { type = ${type} location = event_target:${anchor_target(system, mega.anchor)} }`,
+			`\t\tspawn_megastructure = { type = ${type} location = event_target:${anchor_target(system, mega.anchor)}${extra} }`,
+			...flag,
 		];
 	return [
-		`\t\tspawn_megastructure = { type = ${type} orbit_angle = ${normalize_angle(mega.angle)} orbit_distance = ${round(mega.orbit)} }`,
+		`\t\tspawn_megastructure = { type = ${type} orbit_angle = ${normalize_angle(mega.angle)} orbit_distance = ${round(mega.orbit)}${extra} }`,
+		...flag,
 	];
 }
 
