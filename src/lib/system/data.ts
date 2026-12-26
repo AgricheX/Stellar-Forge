@@ -314,7 +314,16 @@ type MegastructureInfo = {
 	group?: 'mid';
 	complete_id?: string;
 	no_complete?: boolean;
+	stages?: readonly string[];
+	no_ruin?: boolean;
 };
+
+function steps(chain: string, from: number, to: number): string[] {
+	return Array.from(
+		{ length: to - from + 1 },
+		(_, i) => `${chain}_${from + i}`,
+	);
+}
 
 export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	{
@@ -326,6 +335,7 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	},
 	{
 		id: 'dyson_sphere_ruined',
+		stages: steps('dyson_sphere', 0, 4),
 		dlc: 'Utopia',
 		name: 'Dyson Sphere',
 		color: '#ffcf5a',
@@ -333,6 +343,7 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	},
 	{
 		id: 'matter_decompressor_ruined',
+		stages: steps('matter_decompressor', 0, 3),
 		star_flag: 'matter_decompressor_built',
 		dlc: 'MegaCorp',
 		name: 'Matter Decompressor',
@@ -342,6 +353,7 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	},
 	{
 		id: 'quantum_catapult_ruined',
+		stages: steps('quantum_catapult', 0, 2),
 		dlc: 'Overlord',
 		name: 'Quantum Catapult',
 		color: '#7fe3ff',
@@ -350,6 +362,7 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	},
 	{
 		id: 'think_tank_ruined',
+		stages: steps('think_tank', 0, 2),
 		dlc: 'Utopia',
 		name: 'Science Nexus',
 		color: '#6fb6ff',
@@ -357,6 +370,7 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	},
 	{
 		id: 'spy_orb_ruined',
+		stages: steps('spy_orb', 0, 3),
 		dlc: 'Utopia',
 		name: 'Sentry Array',
 		color: '#ff8f6a',
@@ -364,6 +378,7 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	},
 	{
 		id: 'strategic_coordination_center_ruined',
+		stages: steps('strategic_coordination_center', 0, 2),
 		star_flag: 'strategic_coordination_center_built',
 		dlc: 'MegaCorp',
 		name: 'Strategic Coordination Center',
@@ -372,6 +387,7 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	},
 	{
 		id: 'mega_art_installation_ruined',
+		stages: steps('mega_art_installation', 0, 3),
 		star_flag: 'mega_art_installation_built',
 		dlc: 'MegaCorp',
 		name: 'Mega Art Installation',
@@ -380,6 +396,7 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	},
 	{
 		id: 'interstellar_assembly_ruined',
+		stages: steps('interstellar_assembly', 0, 3),
 		star_flag: 'interstellar_assembly_built',
 		dlc: 'MegaCorp',
 		name: 'Interstellar Assembly',
@@ -388,6 +405,7 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	},
 	{
 		id: 'mega_shipyard_ruined',
+		stages: steps('mega_shipyard', 0, 2),
 		star_flag: 'mega_shipyard_built',
 		dlc: 'Federations',
 		name: 'Mega Shipyard',
@@ -396,6 +414,7 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	},
 	{
 		id: 'gateway_ruined',
+		stages: ['gateway_0'],
 		name: 'Gateway',
 		color: '#a08cff',
 		placement: 'free',
@@ -426,6 +445,7 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	},
 	{
 		id: 'orbital_arc_furnace_destroyed',
+		stages: steps('orbital_arc_furnace', 1, 3),
 		group: 'mid',
 		dlc: 'Machine Age',
 		name: 'Arc Furnace',
@@ -436,6 +456,8 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 	},
 	{
 		id: 'dyson_swarm_2',
+		stages: steps('dyson_swarm', 1, 2),
+		no_ruin: true,
 		group: 'mid',
 		dlc: 'Machine Age',
 		name: 'Dyson Swarm',
@@ -444,6 +466,32 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 		complete_id: 'dyson_swarm_3',
 	},
 ];
+
+export function megastructure_final(id: string): string {
+	const info = megastructure_info(id);
+	return info.complete_id ?? id.replace(/_ruined$/, '_restored');
+}
+
+export function megastructure_stages(id: string): string[] {
+	const info = megastructure_info(id);
+	return [
+		...(info.no_ruin ? [] : [info.id]),
+		...(info.stages ?? []),
+		...(info.no_complete ? [] : [megastructure_final(id)]),
+	];
+}
+
+export function megastructure_stage(mega: {
+	type: string;
+	stage: string;
+	complete: boolean;
+}): string {
+	const stages = megastructure_stages(mega.type);
+	if (mega.stage && stages.includes(mega.stage)) return mega.stage;
+	if (mega.complete && !megastructure_info(mega.type).no_complete)
+		return megastructure_final(mega.type);
+	return mega.type;
+}
 
 export function megastructure_info(id: string): MegastructureInfo {
 	return (

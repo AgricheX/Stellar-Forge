@@ -873,7 +873,6 @@ export const pt: Record<string, string> = {
 		'Quando restaurada, ela esfria o sistema: planetas derretidos e tóxicos viram congelados, e os estéreis viram estéreis gelados.',
 	'Requires the {dlc} DLC. Without it, the game will not create this megastructure.':
 		'Precisa da DLC {dlc}. Sem ela, o jogo não cria esta megaestrutura.',
-	'Already complete': 'Já completa',
 	'Starts fully built and without an owner. Whoever claims the system gets it.':
 		'Começa totalmente pronta e sem dono. Quem dominar o sistema fica com ela.',
 	Megastructures: 'Megaestruturas',
@@ -890,6 +889,12 @@ export const pt: Record<string, string> = {
 		'O anel orbital funciona como uma base estelar em volta do planeta e precisa de dono, então ele só pode começar arruinado. Uma restauração no jogo o reconstrói para quem restaurar.',
 	'Starts as a finished habitat orbiting this planet, without an owner and ready to be colonized.':
 		'Começa como um habitat pronto orbitando este planeta, sem dono e pronto para ser colonizado.',
-	'Starts at the second stage and without an owner. One more stage in the game completes it.':
-		'Começa no segundo estágio e sem dono. Mais um estágio no jogo o completa.',
+	Stage: 'Estágio',
+	'Stage {n}': 'Estágio {n}',
+	'Stage {n} (construction site)': 'Estágio {n} (local de construção)',
+	Ruined: 'Arruinada',
+	Destroyed: 'Destruída',
+	Complete: 'Completa',
+	'Starts at this stage and without an owner. Whoever claims the system can keep building the next stages in the game.':
+		'Começa neste estágio e sem dono. Quem dominar o sistema pode continuar construindo os próximos estágios no jogo.',
 };

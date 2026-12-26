@@ -38,6 +38,7 @@ export const Megastructure = Schema.Struct({
 	angle: Schema.Number,
 	anchor: Schema.String,
 	complete: Schema.optionalWith(Schema.Boolean, { default: () => false }),
+	stage: Schema.optionalWith(Schema.String, { default: () => '' }),
 });
 export type Megastructure = typeof Megastructure.Type;
 
