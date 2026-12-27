@@ -30,6 +30,7 @@
 	}: Props = $props();
 
 	let dialog = $state<HTMLDialogElement>();
+	let pressed_outside = false;
 
 	$effect(() => {
 		if (!dialog) return;
@@ -57,8 +58,11 @@
 	onclose={() => {
 		if (open) on_close();
 	}}
+	onpointerdown={(e) => {
+		pressed_outside = e.target === dialog;
+	}}
 	onclick={(e) => {
-		if (e.target === dialog) on_close();
+		if (e.target === dialog && pressed_outside) on_close();
 	}}
 >
 	{#if open}

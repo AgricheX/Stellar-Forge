@@ -68,6 +68,7 @@
 		star_scene,
 		star_sprite,
 	} from '$lib/system/art';
+	import { untrack } from 'svelte';
 	import { Option } from 'effect';
 
 	type Draft = {
@@ -123,6 +124,7 @@
 	let selected = $state<{ kind: Kind; id: string } | null>(null);
 	let group = $state<{ kind: Kind; id: string }[]>([]);
 	let view_zoom = $state(1);
+	let fit_radius = $state(140);
 	let pan = $state({ x: 0, y: 0 });
 	let pan_keys = $state<string[]>([]);
 	let fingers: { id: number; x: number; y: number }[] = [];
@@ -184,12 +186,12 @@
 			load_systems();
 			undo_left = 0;
 			redo_left = 0;
-			pan = { x: 0, y: 0 };
 			pan_keys = [];
 			current_key =
 				ui.system_focus && systems.some((s) => s.key === ui.system_focus) ?
 					ui.system_focus
 				:	(systems[0]?.key ?? null);
+			untrack(reset_view);
 			selected = null;
 			show_code = false;
 		}
@@ -294,7 +296,7 @@
 			: blank_system(name, key);
 		systems.push(to_draft(system));
 		current_key = key;
-		pan = { x: 0, y: 0 };
+		reset_view();
 		selected = null;
 		schedule_commit();
 	}
@@ -324,7 +326,7 @@
 		}
 		systems.push(copy);
 		current_key = copy.key;
-		pan = { x: 0, y: 0 };
+		reset_view();
 		schedule_commit();
 	}
 
@@ -343,7 +345,7 @@
 			return;
 		systems = systems.filter((s) => s.key !== key);
 		current_key = systems[0]?.key ?? null;
-		pan = { x: 0, y: 0 };
+		reset_view();
 		selected = null;
 		flush(update_assignments(key, null));
 	}
@@ -364,6 +366,7 @@
 		current.bodies = fresh.bodies;
 		current.belts = fresh.belts;
 		current.megastructures = fresh.megastructures;
+		reset_view();
 		selected = null;
 		schedule_commit();
 	}
@@ -397,7 +400,10 @@
 		return Math.max(
 			host_size(parent) + 10,
 			...current.bodies
-				.filter((b) => b.parent === parent)
+				.filter(
+					(b) =>
+						b.parent === parent && (parent !== CENTER || b.kind !== 'star'),
+				)
 				.map((b) =>
 					b.kind === 'star' && parent !== CENTER ?
 						b.orbit + family_radius(b.id)
@@ -419,27 +425,83 @@
 		return host?.kind === 'star' ? id : CENTER;
 	}
 
+	function in_view({ x, y }: { x: number; y: number }) {
+		return (
+			Math.max(Math.abs(x - pan.x), Math.abs(y - pan.y)) < view_radius * 0.94
+		);
+	}
+
+	function clearance({ x, y }: { x: number; y: number }) {
+		if (!current) return 0;
+		const system = current;
+		return Math.min(
+			Math.hypot(
+				x - center_of(system, MAIN_STAR).x,
+				y - center_of(system, MAIN_STAR).y,
+			) - host_size(MAIN_STAR),
+			...system.bodies.map((b) => {
+				const spot = center_of(system, b.id);
+				return Math.hypot(x - spot.x, y - spot.y) - body_radius(b.size);
+			}),
+		);
+	}
+
+	function free_angle(parent: string, orbit: number) {
+		if (!current) return 0;
+		const center = center_of(current, parent);
+		const start = Math.random() * 360;
+		const options = Array.from({ length: 24 }, (_, i) => {
+			const angle = Math.round(start + i * 15) % 360;
+			const step = polar(orbit, angle);
+			const spot = { x: center.x + step.x, y: center.y + step.y };
+			return { angle, visible: in_view(spot), room: clearance(spot) };
+		});
+		return (
+			options.find((o) => o.visible && o.room > 14) ??
+			options.find((o) => o.visible) ??
+			options.find((o) => o.room > 14) ??
+			options[0]!
+		).angle;
+	}
+
+	function free_corner() {
+		const spots = [
+			[-1, -1],
+			[1, -1],
+			[-1, 1],
+			[1, 1],
+		].map(([x, y]) => ({
+			x: pan.x + x! * view_radius * 0.74,
+			y: pan.y + y! * view_radius * 0.74,
+		}));
+		const best = spots.toSorted((a, b) => clearance(b) - clearance(a))[0]!;
+		const { orbit, angle } = to_polar(best.x, best.y);
+		return { orbit: Math.round(orbit), angle: Math.round(angle) % 360 };
+	}
+
 	function add_body(kind: 'star' | 'planet', host = CENTER) {
 		if (!current) return;
 		const parent = kind === 'star' ? host : parent_for_new();
+		const gap =
+			kind === 'star' ? 50
+			: parent ? 15
+			: 25;
+		const orbit = Math.round(outer_orbit(parent) + gap);
+		const spot =
+			kind === 'star' && !parent ?
+				free_corner()
+			:	{ orbit, angle: free_angle(parent, orbit) };
 		const body = make_body(
 			kind === 'star' ?
-				{
-					kind,
-					class: 'pc_m_star',
-					size: 14,
-					parent,
-					orbit: Math.round(outer_orbit(parent) + (parent ? 50 : 100)),
-					angle: parent ? Math.round(Math.random() * 360) : 180,
-				}
-			:	{
-					parent,
-					orbit: Math.round(outer_orbit(parent) + (parent ? 15 : 25)),
-					angle: Math.round(Math.random() * 360),
-				},
+				{ kind, class: 'pc_m_star', size: 14, parent, ...spot }
+			:	{ parent, ...spot },
 		);
 		current.bodies.push(body as Draft['bodies'][number]);
 		selected = { kind: 'body', id: body.id };
+		if (!in_view(center_of(current, body.id)))
+			toaster.info({
+				title: t('It was placed outside the view. Zoom out to see it.'),
+			});
 		schedule_commit();
 	}
 
@@ -1251,7 +1313,9 @@
 		);
 	});
 
-	const view_radius = $derived(system_radius / view_zoom);
+	const view_radius = $derived(fit_radius / view_zoom);
+
+	const min_zoom = $derived(Math.min(0.4, fit_radius / (system_radius * 2.5)));
 
 	const touch_radius = $derived(coarse ? view_radius * 0.08 : 0);
 
@@ -1307,7 +1371,7 @@
 				systems.push(draft);
 			}
 			current_key = systems.at(-1)?.key ?? null;
-			pan = { x: 0, y: 0 };
+			reset_view();
 			selected = null;
 			schedule_commit();
 			toaster.success({
@@ -1343,7 +1407,7 @@
 	}
 
 	function set_pan(x: number, y: number) {
-		const limit = view_radius * view_zoom * 1.2;
+		const limit = Math.max(fit_radius, system_radius) * 1.2;
 		pan = {
 			x: Math.min(Math.max(x, -limit), limit),
 			y: Math.min(Math.max(y, -limit), limit),
@@ -1351,6 +1415,7 @@
 	}
 
 	function reset_view() {
+		fit_radius = Math.max(140, system_radius * 1.15);
 		pan = { x: 0, y: 0 };
 		view_zoom = 1;
 	}
@@ -1390,7 +1455,7 @@
 
 	function zoom_at(point: { x: number; y: number }, factor: number) {
 		const old_radius = view_radius;
-		view_zoom = Math.min(Math.max(view_zoom * factor, 0.4), 6);
+		view_zoom = Math.min(Math.max(view_zoom * factor, min_zoom), 6);
 		const ratio = view_radius / old_radius;
 		set_pan(
 			point.x + (pan.x - point.x) * ratio,
@@ -1663,7 +1728,7 @@
 							]}
 							onclick={() => {
 								current_key = system.key;
-								pan = { x: 0, y: 0 };
+								reset_view();
 								selected = null;
 							}}
 						>
@@ -1763,7 +1828,7 @@
 						<button
 							class="sf-icon-btn sf-glass"
 							title={t('Zoom out')}
-							onclick={() => (view_zoom = Math.max(view_zoom / 1.25, 0.4))}
+							onclick={() => (view_zoom = Math.max(view_zoom / 1.25, min_zoom))}
 						>
 							<Icons.Minus class="size-4" />
 						</button>
