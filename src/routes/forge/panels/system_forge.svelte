@@ -329,11 +329,18 @@
 
 	function reroll() {
 		if (!current) return;
-		const fresh = to_draft(random_system(current.name, current.key));
+		const fresh = to_draft(
+			random_system(
+				current.name,
+				current.key,
+				current.bodies.some((b) => b.home),
+			),
+		);
 		current.star_class = fresh.star_class;
 		current.star_size = fresh.star_size;
 		current.bodies = fresh.bodies;
 		current.belts = fresh.belts;
+		current.megastructures = fresh.megastructures;
 		selected = null;
 		schedule_commit();
 	}
