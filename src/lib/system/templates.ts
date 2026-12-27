@@ -16,6 +16,7 @@ export function make_body(partial: Partial<Body> = {}): Body {
 		size: 12,
 		ring: false,
 		home: false,
+		preftl: null,
 		moons: [],
 		...partial,
 	};
