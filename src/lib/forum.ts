@@ -137,6 +137,13 @@ export const FORUM_TOPICS: ForumTopic[] = [
 		],
 		items: [
 			{
+				title: ['System Forge button', 'Botão do System Forge'],
+				text: [
+					'The System Forge button is always in view, in every step: at the top next to Export on a computer, and right above the map on a phone.',
+					'O botão do System Forge fica sempre à vista, em todas as etapas: no topo, ao lado de Exportar, no computador, e logo acima do mapa no celular.',
+				],
+			},
+			{
 				title: ['Tool rail', 'Barra de ferramentas'],
 				text: [
 					'The left bar holds the tools of the current step plus Text, Random Galaxy, System Forge, undo, redo and Layers.',
@@ -228,8 +235,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 			{
 				title: ['System Forge', 'System Forge'],
 				text: [
-					'Drag planets, moons and structures with one finger. Use two fingers to move the view and zoom. Tap an item to find Duplicate, Same type and Same orbit in its panel.',
-					'Arraste planetas, luas e estruturas com um dedo. Use dois dedos pra mover a visão e dar zoom. Toque num item pra achar Duplicar, Mesmo tipo e Mesma órbita no painel dele.',
+					'Open it with the System Forge button right above the map. Drag planets, moons and structures with one finger. Use two fingers to move the view and zoom. Tap an item to find Duplicate, Same type and Same orbit in its panel.',
+					'Abra pelo botão System Forge, logo acima do mapa. Arraste planetas, luas e estruturas com um dedo. Use dois dedos pra mover a visão e dar zoom. Toque num item pra achar Duplicar, Mesmo tipo e Mesma órbita no painel dele.',
 				],
 			},
 		],
@@ -508,8 +515,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 		section: SYSTEMS,
 		title: ['Designing a star system', 'Montando um sistema estelar'],
 		intro: [
-			'System Forge (Alt+S) designs star systems planet by planet. Each design becomes a system initializer inside your mod.',
-			'O System Forge (Alt+S) monta sistemas estelares planeta por planeta. Cada projeto vira um inicializador de sistema dentro do seu mod.',
+			'System Forge designs star systems planet by planet. Open it with its button in the Forge or with Alt+S. Each design becomes a system initializer inside your mod.',
+			'O System Forge monta sistemas estelares planeta por planeta. Abra pelo botão dele na Forja ou com Alt+S. Cada projeto vira um inicializador de sistema dentro do seu mod.',
 		],
 		items: [
 			{

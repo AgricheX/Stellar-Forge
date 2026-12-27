@@ -469,6 +469,8 @@ export const pt: Record<string, string> = {
 	Templates: 'Modelos',
 	'Templates are placed on the map with a transform box: move, resize and rotate them freely, then press Apply.':
 		'Os modelos entram no mapa com uma caixa de transformação: mova, redimensione e gire à vontade e depois clique em Aplicar.',
+	'Design your own star systems': 'Monte seus próprios sistemas estelares',
+	'Design a star system': 'Montar um sistema estelar',
 	'Text & Emoji': 'Texto e Emoji',
 	'Text and emoji': 'Texto e emoji',
 	'Text, letters, numbers or emoji': 'Texto, letras, números ou emoji',

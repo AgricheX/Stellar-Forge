@@ -114,6 +114,13 @@
 					<Icons.Type class="size-4" />
 					{t('Text & Emoji')}
 				</button>
+				<button
+					class="btn col-span-2 border border-primary-500/50 bg-primary-500/10 hover:bg-primary-500/20"
+					onclick={() => ui.open('system')}
+				>
+					<GameIcon icon="Orbit" large="size-6" />
+					{t('Design a star system')}
+				</button>
 			</div>
 			<button
 				class="mt-3 md:mt-4 text-sm text-surface-600-400 hover:text-primary-500 inline-flex items-center gap-1.5"
