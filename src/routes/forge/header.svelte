@@ -12,6 +12,7 @@
 	import { GridConfig } from '$lib/models/grid_config';
 	import { SymmetryConfig } from '$lib/models/symmetry_config';
 	import { download_blob } from '$lib/blob';
+	import SystemForgeButton from './system_forge_button.svelte';
 	import ModeToggle from './mode_toggle.svelte';
 	import { Icons } from '$lib/components/icons';
 	import Brand from '$lib/components/brand.svelte';
@@ -105,8 +106,8 @@
 	class="relative z-20 flex items-center gap-0.5 md:gap-1 h-12 md:h-14 px-2 md:px-3 border-b border-surface-200-800 bg-surface-50-950/90 backdrop-blur"
 >
 	<a href={resolve('/')} class="me-1 md:me-2" title={t('Home page')}>
-		<span class="md:hidden"><Brand compact /></span>
-		<span class="hidden md:block"><Brand /></span>
+		<span class="lg:hidden"><Brand compact /></span>
+		<span class="hidden lg:block"><Brand /></span>
 	</a>
 	<div class="hidden md:block h-6 w-px bg-surface-200-800 mx-1"></div>
 	<Menu
@@ -558,8 +559,8 @@
 	<button
 		type="button"
 		class={[
-			'items-center gap-2 h-9 ps-3 pe-2 rounded-md border border-surface-200-800 bg-surface-100-900 text-sm text-surface-600-400 hover:border-primary-500/60 hover:text-surface-950-50 transition-colors',
-			ui.advanced ? 'hidden lg:flex' : 'hidden',
+			'items-center gap-2 h-9 ps-3 pe-2 rounded-md border border-surface-200-800 bg-surface-100-900 text-sm whitespace-nowrap text-surface-600-400 hover:border-primary-500/60 hover:text-surface-950-50 transition-colors',
+			ui.advanced ? 'hidden 2xl:flex' : 'hidden',
 		]}
 		onclick={() => ui.open('command')}
 	>
@@ -569,12 +570,15 @@
 	</button>
 	<button
 		type="button"
-		class={['sf-icon-btn max-md:hidden!', ui.advanced && 'lg:hidden']}
+		class={['sf-icon-btn max-md:hidden!', ui.advanced && '2xl:hidden!']}
 		title="{t('Command Bar')} (Ctrl K)"
 		onclick={() => ui.open('command')}
 	>
 		<Icons.Terminal class="size-4" />
 	</button>
+	<SystemForgeButton
+		class="hidden xl:flex gap-1.5 h-9 ps-2 pe-3 text-sm ms-1"
+	/>
 	<button
 		type="button"
 		class="btn btn-sm preset-filled-primary-500 sf-btn-glow ms-1"
