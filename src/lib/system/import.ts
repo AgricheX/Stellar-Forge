@@ -1,4 +1,10 @@
-import type { Body, Belt, CustomSystem, Moon } from '$lib/models/custom_system';
+import { Option, Schema } from 'effect';
+import {
+	CustomSystem,
+	type Belt,
+	type Body,
+	type Moon,
+} from '$lib/models/custom_system';
 import { parse_entries, tokenize } from '$lib/parse_txt';
 import { make_body, make_moon, uid } from './templates';
 import {
@@ -9,6 +15,7 @@ import {
 	relative_to,
 } from './orbits';
 import { STAR_CLASSES } from './data';
+import { DATA_PREFIX, system_code } from './initializers';
 
 type Entries = ReturnType<typeof parse_entries>;
 
@@ -185,7 +192,28 @@ function parse_system(key: string, entries: Entries): CustomSystem {
 	};
 }
 
+function saved_systems(txt: string): Map<string, CustomSystem> {
+	const saved = new Map<string, CustomSystem>();
+	const lines = txt.split('\n');
+	let data = '';
+	for (const line of [...lines, '']) {
+		if (line.startsWith(DATA_PREFIX) && line.endsWith('|')) {
+			data += line.slice(DATA_PREFIX.length, -1);
+			continue;
+		}
+		if (!data) continue;
+		const system = Schema.decodeUnknownOption(Schema.parseJson(CustomSystem))(
+			data,
+		);
+		if (Option.isSome(system) && txt.includes(system_code(system.value)))
+			saved.set(system.value.key, system.value);
+		data = '';
+	}
+	return saved;
+}
+
 export function import_initializers(txt: string): CustomSystem[] {
+	const saved = saved_systems(txt.replaceAll('\r\n', '\n'));
 	const entries = parse_entries(tokenize(txt));
 	return entries
 		.filter(
@@ -193,5 +221,5 @@ export function import_initializers(txt: string): CustomSystem[] {
 				Array.isArray(entry[1]) &&
 				entry[1].some((child) => child[0] === 'planet'),
 		)
-		.map(([key, value]) => parse_system(key, value));
+		.map(([key, value]) => saved.get(key) ?? parse_system(key, value));
 }

@@ -901,6 +901,8 @@ export const pt: Record<string, string> = {
 		'Adicione uma estrela de nêutrons ou um pulsar a este sistema para colocá-la.',
 	'Starts ruined and without an owner. One restoration in the game brings it back to full power.':
 		'Começa arruinada e sem dono. Uma restauração no jogo a deixa com capacidade total.',
+	'The mod export resizes the ring to close at this orbit. Keep planets away from it.':
+		'O mod exportado ajusta o tamanho do anel pra ele fechar nesta órbita. Mantenha os planetas longe dela.',
 	'Placed as four ring sections on this orbit. Keep planets away from it.':
 		'Fica como quatro seções de anel nesta órbita. Mantenha os planetas longe dela.',
 	'When restored, it cools the system: molten and toxic planets become frozen and barren ones become frozen barren.':

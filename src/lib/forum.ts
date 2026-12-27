@@ -631,6 +631,10 @@ export const FORUM_TOPICS: ForumTopic[] = [
 				'Ring worlds always circle the center of the system, because the game turns their sections toward it.',
 				'Mundos-anel sempre ficam em volta do centro do sistema, porque o jogo vira as seções deles pra lá.',
 			],
+			[
+				'A complete ring world can circle the whole system. The exported mod resizes its sections to close at any orbit, but the .txt file alone keeps the normal size.',
+				'Um mundo-anel completo pode cercar o sistema inteiro. O mod exportado ajusta as seções pra fechar em qualquer órbita, mas o arquivo .txt sozinho mantém o tamanho normal.',
+			],
 		],
 		link: {
 			label: ['Open System Forge', 'Abrir o System Forge'],
@@ -882,6 +886,13 @@ export const FORUM_TOPICS: ForumTopic[] = [
 				text: [
 					'Import .txt initializer files from the Stellaris Solar System Editor or from other mods to keep editing them here.',
 					'Importe arquivos .txt de inicializadores do Stellaris Solar System Editor ou de outros mods pra continuar editando aqui.',
+				],
+			},
+			{
+				title: ['Share a system', 'Compartilhar um sistema'],
+				text: [
+					'Download all (.txt) also saves the megastructures, rings and native civilizations. Import the file in another project to get the same systems back.',
+					'Baixar todos (.txt) também guarda as megaestruturas, os anéis e as civilizações nativas. Importe o arquivo em outro projeto pra ter os mesmos sistemas de volta.',
 				],
 			},
 		],
