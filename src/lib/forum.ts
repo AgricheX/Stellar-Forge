@@ -48,8 +48,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 			{
 				title: ['Projects', 'Projetos'],
 				text: [
-					'The Project menu creates, opens, renames, clones and deletes projects. Each project is one galaxy.',
-					'O menu Projeto cria, abre, renomeia, clona e exclui projetos. Cada projeto é uma galáxia.',
+					'The Project menu creates, opens, renames, clones and deletes projects. A project can hold several maps for the same mod.',
+					'O menu Projeto cria, abre, renomeia, clona e exclui projetos. Um projeto pode ter vários mapas pro mesmo mod.',
 				],
 			},
 			{
@@ -158,6 +158,58 @@ export const FORUM_TOPICS: ForumTopic[] = [
 				text: [
 					'Ctrl+Z undoes and Ctrl+Y redoes. It works for painting, systems and System Forge designs.',
 					'Ctrl+Z desfaz e Ctrl+Y refaz. Funciona pra pintura, sistemas e projetos do System Forge.',
+				],
+			},
+		],
+		link: { label: ['Open the Forge', 'Abrir o Forge'], to: { kind: 'forge' } },
+	},
+	{
+		id: 'maps',
+		section: START,
+		title: ['Several maps in one mod', 'Vários mapas em um mod'],
+		intro: [
+			'One project can hold many maps. They all go into the same mod, and each one shows up as a galaxy size in the game.',
+			'Um projeto pode ter vários mapas. Todos vão no mesmo mod, e cada um aparece como um tamanho de galáxia no jogo.',
+		],
+		items: [
+			{
+				title: ['Adding a map', 'Adicionando um mapa'],
+				text: [
+					'Click Add map in the map tabs. Start blank, copy the current map or generate the same painting with another number of stars.',
+					'Clique em Adicionar mapa nas abas de mapas. Comece em branco, copie o mapa atual ou gere a mesma pintura com outro número de estrelas.',
+				],
+			},
+			{
+				title: ['Switching and renaming', 'Trocar e renomear'],
+				text: [
+					'Click a tab to edit that map. Double-click it to change the name shown in the game.',
+					'Clique numa aba pra editar aquele mapa. Clique duas vezes pra mudar o nome que aparece no jogo.',
+				],
+			},
+		],
+		link: { label: ['Open the Forge', 'Abrir o Forge'], to: { kind: 'forge' } },
+	},
+	{
+		id: 'phone',
+		section: START,
+		title: ['Using it on your phone', 'Usando no celular'],
+		intro: [
+			'On small screens the Forge has its own layout, with the map on top and the tools below.',
+			'Em telas pequenas o Forge tem uma tela própria, com o mapa em cima e as ferramentas embaixo.',
+		],
+		items: [
+			{
+				title: ['Fingers', 'Dedos'],
+				text: [
+					'One finger uses the tool. Two fingers zoom.',
+					'Um dedo usa a ferramenta. Dois dedos dão zoom.',
+				],
+			},
+			{
+				title: ['Moving the map', 'Mover o mapa'],
+				text: [
+					'Tap the hand button to move the map with one finger. Tap it again to go back to the tool.',
+					'Toque no botão da mão pra mover o mapa com um dedo. Toque de novo pra voltar à ferramenta.',
 				],
 			},
 		],
@@ -442,8 +494,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 			{
 				title: ['Planets and moons', 'Planetas e luas'],
 				text: [
-					'Add planets (P) and drag them around their orbit. Each one has a class, size, ring and moons.',
-					'Adicione planetas (P) e arraste pela órbita. Cada um tem classe, tamanho, anel e luas.',
+					'Add planets (P) and drag them around their orbit. Each one has a class, size, ring and moons, and moons have their own class and size too.',
+					'Adicione planetas (P) e arraste pela órbita. Cada um tem classe, tamanho, anel e luas, e as luas também têm classe e tamanho próprios.',
 				],
 			},
 			{
@@ -483,6 +535,13 @@ export const FORUM_TOPICS: ForumTopic[] = [
 				],
 			},
 			{
+				title: ['Do not forget it', 'Não esqueça dele'],
+				text: [
+					'A design on a spawn point without a home world is replaced by a random starting system in the game. Export warns you when that happens.',
+					'Um projeto num ponto de spawn sem mundo natal é trocado pelo jogo por um sistema inicial aleatório. A exportação avisa quando isso acontece.',
+				],
+			},
+			{
 				title: ['Put it on a spawn', 'Coloque num spawn'],
 				text: [
 					'Assign the design to a system marked as a spawn (P in the Tweak step), otherwise no empire starts there.',
@@ -490,6 +549,108 @@ export const FORUM_TOPICS: ForumTopic[] = [
 				],
 			},
 		],
+	},
+	{
+		id: 'megastructures',
+		section: SYSTEMS,
+		title: ['Megastructures and habitats', 'Megaestruturas e habitats'],
+		intro: [
+			'Put the megastructures of the game in your star systems. They start without an owner, and whoever claims the system gets them.',
+			'Coloque as megaestruturas do jogo nos seus sistemas estelares. Elas começam sem dono, e quem dominar o sistema fica com elas.',
+		],
+		items: [
+			{
+				title: ['Adding one', 'Como adicionar'],
+				text: [
+					'Click Megastructure or press M, then pick the type. Some float freely and can be dragged. Others stay on a star or planet that you choose in Location.',
+					'Clique em Megaestrutura ou aperte M e escolha o tipo. Algumas ficam soltas e podem ser arrastadas. Outras ficam numa estrela ou planeta que você escolhe em Local.',
+				],
+			},
+			{
+				title: ['Large ones', 'As grandes'],
+				text: [
+					'Ring World, Dyson Sphere, Matter Decompressor, Quantum Catapult, Science Nexus, Sentry Array, Mega Shipyard, Gateway and more. The Matter Decompressor needs a black hole and the Quantum Catapult needs a neutron star or pulsar.',
+					'Mundo Anel, Esfera de Dyson, Descompressor de Matéria, Catapulta Quântica, Nexus Científico, Rede de Sentinelas, Megaestaleiro, Portal e outras. O Descompressor de Matéria precisa de um buraco negro, e a Catapulta Quântica precisa de uma estrela de nêutrons ou pulsar.',
+				],
+			},
+			{
+				title: ['Medium and small ones', 'As médias e pequenas'],
+				text: [
+					'Habitat, Orbital Ring, Arc Furnace and Dyson Swarm. The Arc Furnace only goes on a molten planet, and the Orbital Ring can only start ruined.',
+					'Habitat, Anel Orbital, Fornalha de Arco e Enxame de Dyson. A Fornalha de Arco só vai em planeta derretido, e o Anel Orbital só pode começar arruinado.',
+				],
+			},
+			{
+				title: ['Stage', 'Estágio'],
+				text: [
+					'Choose how it starts: ruined, at one of the construction stages or complete. Each type lists only the stages it has in the game.',
+					'Escolha como ela começa: arruinada, num dos estágios de construção ou completa. Cada tipo mostra só os estágios que tem no jogo.',
+				],
+			},
+		],
+		tips: [
+			[
+				'Many megastructures need a DLC. A yellow warning tells you which one.',
+				'Muitas megaestruturas precisam de uma DLC. Um aviso amarelo mostra qual.',
+			],
+		],
+		link: {
+			label: ['Open System Forge', 'Abrir o System Forge'],
+			to: { kind: 'forge', panel: 'system' },
+		},
+	},
+	{
+		id: 'pre_ftl',
+		section: SYSTEMS,
+		title: ['Pre-FTL civilizations', 'Civilizações pré-FTL'],
+		intro: [
+			'Give a planet or moon its own civilization that has not left its world yet.',
+			'Dê a um planeta ou lua uma civilização própria que ainda não saiu do seu mundo.',
+		],
+		items: [
+			{
+				title: ['Where it goes', 'Onde colocar'],
+				text: [
+					'Select a planet and tick Pre-FTL civilization. For a moon, the option shows up below it in the Moons list. The world must be habitable and cannot be the home world.',
+					'Selecione um planeta e marque Civilização pré-FTL. Pra uma lua, a opção aparece embaixo dela na lista de Luas. O mundo precisa ser habitável e não pode ser o mundo natal.',
+				],
+			},
+			{
+				title: ['Age and names', 'Era e nomes'],
+				text: [
+					'Pick one of the 10 ages, from the Stone Age to the Early Space Age, or leave it random. Names left empty are picked by the game.',
+					'Escolha uma das 10 eras, da Idade da Pedra ao Início da Era Espacial, ou deixe aleatória. Nomes em branco são sorteados pelo jogo.',
+				],
+			},
+			{
+				title: ['Government and ideology', 'Governo e ideologia'],
+				text: [
+					'Ideology follows the 3 point rule of the game: a normal ethic costs 1 and a fanatic one costs 2. Hive mind replaces both choices.',
+					'A ideologia segue a regra de 3 pontos do jogo: uma ética normal custa 1 e uma fanática custa 2. Mente coletiva substitui as duas escolhas.',
+				],
+			},
+			{
+				title: ['Origin', 'Origem'],
+				text: [
+					'Standard, Mechanists or Subterranean. The last two start at the Industrial Age at least, unless it is a hive mind.',
+					'Padrão, Mecanicistas ou Subterrânea. As duas últimas começam no mínimo na Era Industrial, a não ser que seja mente coletiva.',
+				],
+			},
+		],
+		tips: [
+			[
+				'Hive mind needs Utopia, Mechanists needs First Contact, and Subterranean needs First Contact and Overlord.',
+				'Mente coletiva precisa da Utopia, Mecanicistas precisa da First Contact, e Subterrânea precisa da First Contact e da Overlord.',
+			],
+			[
+				'The look and traits of the species are picked by the game.',
+				'A aparência e os traços da espécie são sorteados pelo jogo.',
+			],
+		],
+		link: {
+			label: ['Open System Forge', 'Abrir o System Forge'],
+			to: { kind: 'forge', panel: 'system' },
+		},
 	},
 	{
 		id: 'use_designs',

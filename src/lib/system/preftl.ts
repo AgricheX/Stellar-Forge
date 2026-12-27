@@ -1,4 +1,5 @@
 import type { PreFtl } from '$lib/models/custom_system';
+import { IDEAL_CLASS, planet_info } from './data';
 
 type AgeInfo = {
 	id: string;
@@ -104,6 +105,13 @@ export const PRE_FTL_ORIGINS = [
 	{ id: 'mechanists', name: 'Mechanists', dlc: 'First Contact' },
 	{ id: 'subterranean', name: 'Subterranean', dlc: 'First Contact + Overlord' },
 ] as const;
+
+export function can_host_pre_ftl(planet_class: string): boolean {
+	return (
+		planet_class === IDEAL_CLASS ||
+		planet_info(planet_class).group === 'habitable'
+	);
+}
 
 export function make_pre_ftl(): PreFtl {
 	return {

@@ -30,6 +30,7 @@ export function make_moon(partial: Partial<Moon> = {}): Moon {
 		orbit: 6,
 		angle: 0,
 		size: 5,
+		preftl: null,
 		...partial,
 	};
 }
