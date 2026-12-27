@@ -598,7 +598,9 @@
 		const outer = outer_orbit(parent);
 		const type =
 			MEGASTRUCTURE_TYPES.find(
-				(info) => !current?.megastructures.some((m) => m.type === info.id),
+				(info) =>
+					(parent === CENTER || info.placement === 'free') &&
+					!current?.megastructures.some((m) => m.type === info.id),
 			)?.id ?? 'think_tank_ruined';
 		const mega = {
 			id: uid(),
@@ -1504,6 +1506,34 @@
 	{/if}
 {/snippet}
 
+{#snippet star_actions()}
+	<div
+		class="flex flex-col gap-1.5 rounded-md border border-primary-500/40 bg-primary-500/5 p-2.5"
+	>
+		<span class="text-xs font-medium">{t('Put in orbit of this star')}</span>
+		<div class="flex flex-wrap gap-1.5">
+			<button
+				class="btn btn-sm preset-filled-primary-500 px-2 text-xs grow"
+				onclick={() => add_body('planet')}
+			>
+				<Icons.Plus class="size-3.5 shrink-0" />{t('Planet')}
+			</button>
+			<button
+				class="btn btn-sm preset-tonal px-2 text-xs grow"
+				onclick={add_belt}
+			>
+				<Icons.Plus class="size-3.5 shrink-0" />{t('Asteroid belt')}
+			</button>
+			<button
+				class="btn btn-sm preset-tonal px-2 text-xs grow"
+				onclick={add_megastructure}
+			>
+				<Icons.Plus class="size-3.5 shrink-0" />{t('Megastructure')}
+			</button>
+		</div>
+	</div>
+{/snippet}
+
 {#snippet select_actions()}
 	<div class="grid grid-cols-2 gap-1.5">
 		{#each [['type', 'Same type', 'Select everything of the same type'], ['orbit', 'Same orbit', 'Select everything on the same orbit']] as const as [key, label, title] (key)}
@@ -2354,6 +2384,7 @@
 							scene={star_scene(current.star_class)}
 							label={t(star_info(current.star_class).name)}
 						/>
+						{@render star_actions()}
 						<div class="grid grid-cols-2 gap-2">
 							<label class="flex flex-col gap-1">
 								<span class="label-text text-xs">{t('Orbit')}</span>
@@ -2384,7 +2415,7 @@
 						</button>
 						<p class="text-xs text-surface-500 leading-relaxed">
 							{t(
-								'Drag the star to take it out of the center. With it selected, new planets orbit it, and what is tied to it moves along.',
+								'Drag the star to take it out of the center. What orbits it moves along.',
 							)}
 						</p>
 					</section>
@@ -2407,6 +2438,9 @@
 							label={t(planet_info(body.class).name)}
 							icon={planet_icon(body.class)}
 						/>
+						{#if body.kind === 'star'}
+							{@render star_actions()}
+						{/if}
 						<label class="flex flex-col gap-1">
 							<span class="label-text text-xs">{t('Name')}</span>
 							<input
@@ -2437,13 +2471,6 @@
 							</select>
 						</label>
 						{@render orbit_parent()}
-						{#if body.kind === 'star'}
-							<p class="text-xs text-surface-500 leading-relaxed">
-								{t(
-									'With this star selected, new planets and belts orbit it. They move along when you drag it.',
-								)}
-							</p>
-						{/if}
 						<div class="grid grid-cols-3 gap-2">
 							<label class="flex flex-col gap-1">
 								<span class="label-text text-xs">{t('Orbit')}</span>
