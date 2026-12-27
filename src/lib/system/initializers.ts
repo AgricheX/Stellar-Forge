@@ -6,10 +6,12 @@ import type {
 } from '$lib/models/custom_system';
 import {
 	IDEAL_CLASS,
+	planet_info,
 	megastructure_final,
 	megastructure_info,
 	megastructure_stage,
 } from './data';
+import { pre_ftl_code } from './preftl';
 
 function quote(value: string): string {
 	return `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
@@ -103,6 +105,15 @@ function body_code(
 			`${tab}\t\tset_planet_flag = prescripted_ideal`,
 			`${tab}\t}`,
 		);
+	}
+	if (
+		body.kind === 'planet' &&
+		!body.home &&
+		body.preftl &&
+		(body.class === IDEAL_CLASS ||
+			planet_info(body.class).group === 'habitable')
+	) {
+		lines.push(...pre_ftl_code(body.preftl, `${tab}\t`));
 	}
 	let moon_previous = { orbit: 0, angle: 0 };
 	for (const moon of sorted_moons(body)) {
@@ -205,6 +216,7 @@ function ring_bodies(system: CustomSystem): Body[] {
 				size: 10,
 				ring: false,
 				home: false,
+				preftl: null,
 				moons: [],
 			})),
 		);

@@ -39,6 +39,15 @@
 		system_code,
 	} from '$lib/system/initializers';
 	import { import_initializers } from '$lib/system/import';
+	import {
+		AUTHORITIES,
+		PRE_FTL_AGES,
+		PRE_FTL_ORIGINS,
+		authority_allowed,
+		ethic_choices,
+		ethic_points,
+		make_pre_ftl,
+	} from '$lib/system/preftl';
 	import { Option } from 'effect';
 
 	type Draft = {
@@ -56,6 +65,15 @@
 			size: number;
 			ring: boolean;
 			home: boolean;
+			preftl: {
+				age: string;
+				hive: boolean;
+				authority: string;
+				ethics: string[];
+				origin: string;
+				name: string;
+				species: string;
+			} | null;
 			moons: {
 				id: string;
 				name: string;
@@ -449,10 +467,39 @@
 		if (!current) return;
 		for (const other of current.bodies) other.home = false;
 		body.home = value;
+		if (value) body.preftl = null;
 		if (value && body.kind === 'planet') {
 			body.class = IDEAL_CLASS;
 			body.size = Math.max(body.size, 20);
 		}
+		schedule_commit();
+	}
+
+	function can_pre_ftl(body: Draft['bodies'][number]) {
+		return (
+			body.kind === 'planet' &&
+			!body.home &&
+			(body.class === IDEAL_CLASS ||
+				planet_info(body.class).group === 'habitable')
+		);
+	}
+
+	function set_pre_ftl(body: Draft['bodies'][number], value: boolean) {
+		body.preftl = value ? { ...make_pre_ftl(), ethics: [] } : null;
+		schedule_commit();
+	}
+
+	function set_ethic(
+		preftl: NonNullable<Draft['bodies'][number]['preftl']>,
+		index: number,
+		value: string,
+	) {
+		const ethics = preftl.ethics.slice(0, index);
+		if (value) ethics.push(value, ...preftl.ethics.slice(index + 1));
+		while (ethic_points(ethics) > 3) ethics.pop();
+		preftl.ethics = ethics;
+		if (!authority_allowed(preftl.authority, ethics))
+			preftl.authority = 'random';
 		schedule_commit();
 	}
 
@@ -1312,6 +1359,156 @@
 									'The empire that spawns here starts on this planet. Put the system on a spawn point of your map.',
 								)}
 							</p>
+						{/if}
+						{#if can_pre_ftl(body)}
+							<label class="flex items-center gap-2 cursor-pointer text-sm">
+								<input
+									type="checkbox"
+									class="checkbox size-4"
+									checked={body.preftl !== null}
+									onchange={(e) => set_pre_ftl(body, e.currentTarget.checked)}
+								/>
+								{t('Pre-FTL civilization')}
+							</label>
+						{/if}
+						{#if body.preftl && can_pre_ftl(body)}
+							{@const preftl = body.preftl}
+							{@const points = ethic_points(preftl.ethics)}
+							{@const origin = PRE_FTL_ORIGINS.find(
+								(o) => o.id === preftl.origin,
+							)}
+							<div
+								class="flex flex-col gap-2 rounded-md border border-surface-200-800 p-2.5"
+							>
+								<label class="flex flex-col gap-1">
+									<span class="label-text text-xs">{t('Age')}</span>
+									<select
+										class="select bg-surface-100-900 ring-surface-200-800 text-sm"
+										bind:value={preftl.age}
+										onchange={schedule_commit}
+									>
+										<option value="random">{t('Random')}</option>
+										{#each PRE_FTL_AGES as age (age.id)}
+											<option value={age.id}>{t(age.name)}</option>
+										{/each}
+									</select>
+								</label>
+								<div class="grid grid-cols-2 gap-2">
+									<label class="flex flex-col gap-1">
+										<span class="label-text text-xs">
+											{t('Civilization name')}
+										</span>
+										<input
+											class="input bg-surface-100-900 ring-surface-200-800 text-sm"
+											placeholder={t('Random')}
+											bind:value={preftl.name}
+											onchange={schedule_commit}
+										/>
+									</label>
+									<label class="flex flex-col gap-1">
+										<span class="label-text text-xs">{t('Species name')}</span>
+										<input
+											class="input bg-surface-100-900 ring-surface-200-800 text-sm"
+											placeholder={t('Random')}
+											bind:value={preftl.species}
+											onchange={schedule_commit}
+										/>
+									</label>
+								</div>
+								<label class="flex items-center gap-2 cursor-pointer text-sm">
+									<input
+										type="checkbox"
+										class="checkbox size-4"
+										bind:checked={preftl.hive}
+										onchange={() => {
+											if (preftl.hive && preftl.origin === 'mechanists')
+												preftl.origin = 'default';
+											schedule_commit();
+										}}
+									/>
+									{t('Hive mind')}
+								</label>
+								{#if preftl.hive}
+									<p class="text-xs text-warning-500 leading-relaxed">
+										{t(
+											'Requires the {dlc} DLC. Without it, the game will not create this civilization correctly.',
+											{ dlc: 'Utopia' },
+										)}
+									</p>
+								{:else}
+									<label class="flex flex-col gap-1">
+										<span class="label-text text-xs">{t('Government')}</span>
+										<select
+											class="select bg-surface-100-900 ring-surface-200-800 text-sm"
+											bind:value={preftl.authority}
+											onchange={schedule_commit}
+										>
+											<option value="random">{t('Random')}</option>
+											{#each AUTHORITIES.filter( (a) => authority_allowed(a.id, preftl.ethics), ) as authority (authority.id)}
+												<option value={authority.id}>
+													{t(authority.name)}
+												</option>
+											{/each}
+										</select>
+									</label>
+									<span class="label-text text-xs">{t('Ideology')}</span>
+									{#each [0, 1, 2] as index (index)}
+										{#if index === 0 || (index <= preftl.ethics.length && ethic_points(preftl.ethics.slice(0, index)) < 3)}
+											<select
+												class="select bg-surface-100-900 ring-surface-200-800 text-sm"
+												value={preftl.ethics[index] ?? ''}
+												onchange={(e) =>
+													set_ethic(preftl, index, e.currentTarget.value)}
+											>
+												<option value="">
+													{index === 0 ? t('Random') : t('None')}
+												</option>
+												{#each ethic_choices(preftl.ethics, index) as ethic (ethic.id)}
+													<option value={ethic.id}>
+														{ethic.fanatic ?
+															t('Fanatic {ethic}', { ethic: t(ethic.name) })
+														:	t(ethic.name)}
+													</option>
+												{/each}
+											</select>
+										{/if}
+									{/each}
+									{#if points > 0 && points < 3}
+										<p class="text-xs text-warning-500 leading-relaxed">
+											{t(
+												'Pick ethics worth 3 points (a fanatic one counts as 2). Until then the game picks them at random.',
+											)}
+										</p>
+									{/if}
+								{/if}
+								<label class="flex flex-col gap-1">
+									<span class="label-text text-xs">{t('Origin')}</span>
+									<select
+										class="select bg-surface-100-900 ring-surface-200-800 text-sm"
+										bind:value={preftl.origin}
+										onchange={schedule_commit}
+									>
+										{#each PRE_FTL_ORIGINS.filter((o) => !(preftl.hive && o.id === 'mechanists')) as option (option.id)}
+											<option value={option.id}>{t(option.name)}</option>
+										{/each}
+									</select>
+								</label>
+								{#if origin?.dlc}
+									<p class="text-xs text-warning-500 leading-relaxed">
+										{t(
+											'Requires the {dlc} DLC. Without it, the game will not create this civilization correctly.',
+											{ dlc: origin.dlc },
+										)}
+									</p>
+								{/if}
+								{#if origin && origin.id !== 'default' && !preftl.hive}
+									<p class="text-xs text-surface-500 leading-relaxed">
+										{t(
+											'The game moves this origin to the Industrial Age at least.',
+										)}
+									</p>
+								{/if}
+							</div>
 						{/if}
 						{#if body.kind === 'planet'}
 							<div class="flex items-center justify-between mt-1">

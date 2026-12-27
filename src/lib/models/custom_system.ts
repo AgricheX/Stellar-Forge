@@ -10,6 +10,17 @@ export const Moon = Schema.Struct({
 });
 export type Moon = typeof Moon.Type;
 
+export const PreFtl = Schema.Struct({
+	age: Schema.String,
+	hive: Schema.Boolean,
+	authority: Schema.String,
+	ethics: Schema.Array(Schema.String),
+	origin: Schema.String,
+	name: Schema.String,
+	species: Schema.String,
+});
+export type PreFtl = typeof PreFtl.Type;
+
 export const Body = Schema.Struct({
 	id: Schema.String,
 	kind: Schema.Literal('star', 'planet'),
@@ -20,6 +31,7 @@ export const Body = Schema.Struct({
 	size: Schema.Number,
 	ring: Schema.Boolean,
 	home: Schema.Boolean,
+	preftl: Schema.optionalWith(Schema.NullOr(PreFtl), { default: () => null }),
 	moons: Schema.Array(Moon),
 });
 export type Body = typeof Body.Type;
