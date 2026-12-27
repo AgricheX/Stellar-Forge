@@ -181,7 +181,8 @@ function random_megastructures(system: CustomSystem, rng: Rng) {
 	const count = 1 + Math.floor(rng() * 3);
 	for (let i = 0; i < count; i++) {
 		const options = MEGASTRUCTURE_TYPES.flatMap((info) => {
-			if (result.some((m) => m.type === info.id)) return [];
+			if (info.group === 'endgame' || result.some((m) => m.type === info.id))
+				return [];
 			if (info.placement === 'ring' && !shared_center) return [];
 			if (
 				info.id.startsWith('dyson_') &&

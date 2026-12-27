@@ -311,7 +311,7 @@ type MegastructureInfo = {
 	needs?: readonly string[];
 	dlc?: string;
 	star_flag?: string;
-	group?: 'mid';
+	group?: 'mid' | 'scenery' | 'endgame';
 	complete_id?: string;
 	no_complete?: boolean;
 	stages?: readonly string[];
@@ -465,7 +465,68 @@ export const MEGASTRUCTURE_TYPES: MegastructureInfo[] = [
 		placement: 'star',
 		complete_id: 'dyson_swarm_3',
 	},
+	{
+		id: 'grand_archive_0',
+		no_ruin: true,
+		dlc: 'Grand Archive',
+		name: 'Grand Archive',
+		color: '#58c0ff',
+		placement: 'free',
+		complete_id: 'grand_archive_0',
+	},
+	{
+		id: 'shroud_seal',
+		no_ruin: true,
+		dlc: 'Shadows of the Shroud',
+		name: 'Shroud Seal',
+		color: '#ff78d8',
+		placement: 'free',
+		complete_id: 'shroud_seal',
+	},
+	{
+		id: 'cosmogenesis_world_ruined',
+		group: 'scenery',
+		dlc: 'Machine Age',
+		name: 'Synaptic Lathe',
+		color: '#9a5cff',
+		placement: 'free',
+		no_complete: true,
+	},
+	{
+		id: 'behemoth_egg_ruined',
+		stages: ['behemoth_big_egg_ruined'],
+		group: 'scenery',
+		dlc: 'BioGenesis',
+		name: 'Shattered Behemoth Egg',
+		color: '#e0704a',
+		placement: 'free',
+		no_complete: true,
+	},
+	{
+		id: 'crisis_sphere_ruined',
+		stages: steps('crisis_sphere', 0, 3),
+		group: 'endgame',
+		dlc: 'Nemesis',
+		name: 'Aetherophasic Engine',
+		color: '#b060ff',
+		placement: 'star',
+		complete_id: 'crisis_sphere_4',
+	},
+	{
+		id: 'cosmogenesis_needle',
+		no_ruin: true,
+		group: 'endgame',
+		dlc: 'Machine Age',
+		name: 'Horizon Needle',
+		color: '#ffd080',
+		placement: 'free',
+		complete_id: 'cosmogenesis_needle',
+	},
 ];
+
+export function surrounds_star(type: string): boolean {
+	return type === 'dyson_sphere_ruined' || type === 'crisis_sphere_ruined';
+}
 
 export function megastructure_final(id: string): string {
 	const info = megastructure_info(id);

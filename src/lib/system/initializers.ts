@@ -10,6 +10,7 @@ import {
 	megastructure_final,
 	megastructure_info,
 	megastructure_stage,
+	surrounds_star,
 } from './data';
 import {
 	CENTER,
@@ -79,7 +80,7 @@ function anchored(system: CustomSystem, anchor: string): boolean {
 			mega.anchor === anchor &&
 			megastructure_info(mega.type).placement !== 'ring' &&
 			!(
-				mega.type === 'dyson_sphere_ruined' &&
+				surrounds_star(mega.type) &&
 				anchor === MAIN_STAR &&
 				system.star_orbit === 0
 			),
@@ -413,7 +414,7 @@ function megastructure_code(
 		);
 	}
 	if (
-		mega.type === 'dyson_sphere_ruined' &&
+		surrounds_star(mega.type) &&
 		mega.anchor === MAIN_STAR &&
 		system.star_orbit === 0
 	)

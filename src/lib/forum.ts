@@ -762,8 +762,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 			{
 				title: ['Large ones', 'As grandes'],
 				text: [
-					'Ring World, Dyson Sphere, Matter Decompressor, Quantum Catapult, Science Nexus, Sentry Array, Mega Shipyard, Gateway and more. The Matter Decompressor needs a black hole and the Quantum Catapult needs a neutron star or pulsar.',
-					'Mundo Anel, Esfera de Dyson, Descompressor de Matéria, Catapulta Quântica, Nexus Científico, Rede de Sentinelas, Megaestaleiro, Portal e outras. O Descompressor de Matéria precisa de um buraco negro, e a Catapulta Quântica precisa de uma estrela de nêutrons ou pulsar.',
+					'Ring World, Dyson Sphere, Matter Decompressor, Quantum Catapult, Science Nexus, Sentry Array, Mega Shipyard, Gateway, Grand Archive, Shroud Seal and more. The Matter Decompressor needs a black hole and the Quantum Catapult needs a neutron star or pulsar.',
+					'Mundo Anel, Esfera de Dyson, Descompressor de Matéria, Catapulta Quântica, Nexus Científico, Rede de Sentinelas, Megaestaleiro, Portal, Grande Arquivo, Selo da Mortalha e outras. O Descompressor de Matéria precisa de um buraco negro, e a Catapulta Quântica precisa de uma estrela de nêutrons ou pulsar.',
 				],
 			},
 			{
@@ -771,6 +771,13 @@ export const FORUM_TOPICS: ForumTopic[] = [
 				text: [
 					'Habitat, Orbital Ring, Arc Furnace and Dyson Swarm. The Arc Furnace only goes on a molten planet, and the Orbital Ring can only start ruined.',
 					'Habitat, Anel Orbital, Fornalha de Arco e Enxame de Dyson. A Fornalha de Arco só vai em planeta derretido, e o Anel Orbital só pode começar arruinado.',
+				],
+			},
+			{
+				title: ['Ruins and endgame', 'Ruínas e fim de jogo'],
+				text: [
+					'The ruined Synaptic Lathe and the shattered Behemoth eggs are scenery, because the game cannot repair them. The Aetherophasic Engine and the Horizon Needle belong to the end of the game, so read the yellow warning before using them. The reroll never adds those two.',
+					'O Torno Sináptico em ruínas e os ovos de Behemoth quebrados são cenário, porque o jogo não tem como consertar. O Motor Etérico e a Agulha do Horizonte são de fim de jogo, então leia o aviso amarelo antes de usar. O sorteio nunca coloca esses dois.',
 				],
 			},
 			{
