@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '$lib/i18n/index.svelte';
 	import { Icons } from '$lib/components/icons';
+	import SceneBanner from '$lib/components/scene_banner.svelte';
 	import Info from '$lib/components/info.svelte';
 	import { get_editor } from '$lib/editor.svelte';
 	import { Action } from '$lib/models/action';
@@ -36,6 +37,19 @@
 		'machine',
 		'hive',
 	] as const;
+
+	const FALLEN_EMPIRE_ICONS: Record<string, string> = {
+		materialist: 'ethic_materialist',
+		spiritualist: 'ethic_spiritualist',
+		xenophobe: 'ethic_xenophobe',
+		xenophile: 'ethic_xenophile',
+		machine: 'pc_machine',
+		hive: 'pc_hive',
+	};
+
+	function type_label(type: string) {
+		return t(type.charAt(0).toUpperCase() + type.slice(1));
+	}
 </script>
 
 <FloatingPanel
@@ -78,6 +92,11 @@
 				</FloatingPanel.DragTrigger>
 				<FloatingPanel.Body class="flex flex-col gap-2">
 					{#if Option.isSome(zone)}
+						<SceneBanner
+							scene="fallen_empire"
+							icon={FALLEN_EMPIRE_ICONS[zone.value.type] ?? null}
+							label={type_label(zone.value.type)}
+						/>
 						<label>
 							<span class="label-text">{t('Type')}</span>
 							<select
@@ -96,7 +115,7 @@
 							>
 								{#each FALLEN_EMPIRE_TYPES as fe_type (fe_type)}
 									<option value={fe_type}>
-										{fe_type.charAt(0).toUpperCase() + fe_type.slice(1)}
+										{type_label(fe_type)}
 									</option>
 								{/each}
 							</select>
@@ -133,7 +152,7 @@
 									<dt class="label-text">{t('Connections:')}</dt>
 									<dd>
 										{zone.value.connections.length === 0 ?
-											'Random'
+											t('Random')
 										:	zone.value.connections.length}
 									</dd>
 								</div>

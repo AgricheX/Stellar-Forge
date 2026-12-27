@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { Icons } from '$lib/components/icons';
+	import GameIcon from '$lib/components/game_icon.svelte';
 	import { get_editor } from '$lib/editor.svelte';
+	import SceneBanner from '$lib/components/scene_banner.svelte';
 	import { t } from '$lib/i18n/index.svelte';
 	import { ui } from '$lib/ui.svelte';
 	import { placement } from '$lib/placement.svelte';
@@ -49,17 +51,22 @@
 			class="relative sf-glass pointer-events-auto max-w-md max-h-[calc(100%-1rem)] overflow-y-auto mx-3 md:mx-4 p-4 md:p-6 text-center sf-rise"
 		>
 			<button
-				class="sf-icon-btn absolute top-2 right-2 size-8!"
+				class="sf-icon-btn absolute z-10 top-2 right-2 size-8!"
 				aria-label={t('Close')}
 				title={t('I will paint it myself')}
 				onclick={() => (dismissed = true)}
 			>
 				<Icons.X class="size-4" />
 			</button>
+			<div
+				class="max-md:hidden -mx-4 md:-mx-6 -mt-4 md:-mt-6 -mb-8 opacity-80 [mask-image:linear-gradient(black_35%,transparent)]"
+			>
+				<SceneBanner scene="vortex" bare />
+			</div>
 			<img
 				src="logo.svg"
 				alt=""
-				class="max-md:hidden size-16 mx-auto drop-shadow-[0_0_24px_rgba(229,50,45,0.5)]"
+				class="max-md:hidden relative size-16 mx-auto drop-shadow-[0_0_24px_rgba(229,50,45,0.5)]"
 			/>
 			<h2 class="text-lg md:text-xl font-bold md:mt-3">
 				{t('Forge your galaxy')}
@@ -84,7 +91,7 @@
 							milky_way.systems,
 						)}
 				>
-					<Icons.Galaxy class="size-4" />
+					<GameIcon icon="Galaxy" />
 					{t('Milky Way')}
 				</button>
 				<button class="btn preset-tonal" onclick={() => ui.open('random')}>

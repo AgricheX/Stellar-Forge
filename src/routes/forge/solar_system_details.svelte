@@ -2,6 +2,7 @@
 	import { t } from '$lib/i18n/index.svelte';
 	import { debounced_value } from '$lib/attachments/debounced_value.svelte';
 	import { Icons } from '$lib/components/icons';
+	import GameIcon from '$lib/components/game_icon.svelte';
 	import Info from '$lib/components/info.svelte';
 	import { get_editor } from '$lib/editor.svelte';
 	import { Action } from '$lib/models/action';
@@ -148,7 +149,7 @@
 								<Switch.Thumb />
 							</Switch.Control>
 							<Switch.Label class="flex gap-1">
-								{solar_system.value.locked ? 'Locked' : 'Unlocked'}
+								{solar_system.value.locked ? t('Locked') : t('Unlocked')}
 								<Info>
 									{t(
 										"If locked, this system can't be edited by Tweak tools or randomly generating a map.",
@@ -264,7 +265,7 @@
 						/>
 						<div class="flex flex-col gap-1">
 							<span class="label-text flex items-center gap-1">
-								<Icons.Orbit class="size-3.5 text-primary-500" />
+								<GameIcon icon="Orbit" />
 								{t('Custom system')}
 							</span>
 							<div class="flex gap-1.5">
@@ -302,7 +303,7 @@
 										ui.open('system');
 									}}
 								>
-									<Icons.Orbit class="size-4" />
+									<GameIcon icon="Orbit" />
 								</button>
 							</div>
 						</div>

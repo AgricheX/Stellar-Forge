@@ -95,6 +95,7 @@
 />
 
 <Modal
+	scene="ancient_records"
 	{open}
 	title={t('Import from Stellaris save')}
 	subtitle={t(

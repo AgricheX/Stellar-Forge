@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { asset } from '$app/paths';
 	import { Icons } from './icons';
 	import { t } from '$lib/i18n/index.svelte';
 
@@ -8,6 +9,7 @@
 		title: string;
 		subtitle?: string;
 		tag?: string;
+		scene?: string;
 		width?: 'sm' | 'md' | 'lg' | 'xl' | 'full';
 		flush?: boolean;
 		children: Snippet;
@@ -19,6 +21,7 @@
 		title,
 		subtitle,
 		tag,
+		scene,
 		width = 'md',
 		flush = false,
 		children,
@@ -63,8 +66,16 @@
 			class={['flex flex-col', width === 'full' ? 'h-[96vh]' : 'max-h-[88vh]']}
 		>
 			<header
-				class="flex items-start justify-between gap-4 px-5 pt-4 pb-3 border-b border-surface-200-800"
+				class="relative isolate flex items-start justify-between gap-4 px-5 pt-4 pb-3 border-b border-surface-200-800"
 			>
+				{#if scene}
+					<img
+						src={asset(`/art/scenes/${scene}.webp`)}
+						alt=""
+						class="absolute right-0 inset-y-0 -z-10 h-full w-1/2 object-cover opacity-50 [mask-image:linear-gradient(to_right,transparent,black)]"
+						draggable="false"
+					/>
+				{/if}
 				<div class="min-w-0">
 					{#if tag}<div class="sf-tag mb-1">{tag}</div>{/if}
 					<h2 class="text-lg font-bold tracking-tight">{title}</h2>

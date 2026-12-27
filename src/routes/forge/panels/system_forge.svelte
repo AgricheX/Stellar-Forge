@@ -44,7 +44,7 @@
 	import { can_host_pre_ftl } from '$lib/system/preftl';
 	import type { PreFtl } from '$lib/models/custom_system';
 	import PreFtlEditor from './pre_ftl_editor.svelte';
-	import SceneBanner from './scene_banner.svelte';
+	import SceneBanner from '$lib/components/scene_banner.svelte';
 	import DlcWarning from './dlc_warning.svelte';
 	import {
 		belt_rocks,
@@ -932,6 +932,7 @@
 />
 
 <Modal
+	scene="inhabited_solar_system"
 	{open}
 	title={t('System Forge')}
 	subtitle={t(

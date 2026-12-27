@@ -199,6 +199,7 @@
 </script>
 
 <Modal
+	scene="busy_spaceport"
 	{open}
 	title={t('Export')}
 	subtitle={t(

@@ -5,6 +5,7 @@
 	import SiteNav from '$lib/components/site_nav.svelte';
 	import SiteFooter from '$lib/components/site_footer.svelte';
 	import { Icons } from '$lib/components/icons';
+	import SceneBanner from '$lib/components/scene_banner.svelte';
 	import { i18n, t, tr } from '$lib/i18n/index.svelte';
 	import { LINKS, hash_query } from '$lib/links';
 	import { FORUM_TOPICS, type ForumLink, type ForumTopic } from '$lib/forum';
@@ -171,7 +172,10 @@
 								<Icons.ArrowLeft class="size-4" />
 								{t('Forum')} · {say(current.section)}
 							</a>
-							<h1 class="text-3xl md:text-4xl font-extrabold tracking-tight">
+							<SceneBanner scene={current.scene} wide />
+							<h1
+								class="mt-3 text-3xl md:text-4xl font-extrabold tracking-tight"
+							>
 								{say(current.title)}
 							</h1>
 							<p class="text-lg text-surface-700-300 leading-relaxed max-w-3xl">
@@ -287,7 +291,10 @@
 					<div class="grid md:grid-cols-2 gap-4">
 						{#each sections as section (section.name[0])}
 							{@const Icon = SECTION_ICONS[section.name[0]] ?? Icons.BookOpen}
-							<div class="sf-panel p-5 flex flex-col gap-3">
+							<div class="sf-panel p-5 flex flex-col gap-3 overflow-hidden">
+								<div class="-mx-5 -mt-5 mb-1">
+									<SceneBanner scene={section.topics[0]?.scene ?? null} bare />
+								</div>
 								<div class="flex items-center gap-3">
 									<span
 										class="grid place-items-center size-9 rounded-md bg-primary-500/10 text-primary-500"

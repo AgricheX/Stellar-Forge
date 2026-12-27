@@ -81,6 +81,7 @@
 </script>
 
 <Modal
+	scene="federation_fleet"
 	{open}
 	title={t('Add map')}
 	subtitle={t(

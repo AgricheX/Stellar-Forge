@@ -363,6 +363,10 @@ export const pt: Record<string, string> = {
 	'Radius of generated nebulas. Each nebula will use a random value in the specified range.':
 		'Raio das nebulosas geradas. Cada nebulosa usa um valor aleatório dentro do intervalo.',
 	Random: 'Aleatório',
+	Locked: 'Travado',
+	Unlocked: 'Destravado',
+	Machine: 'Máquina',
+	Hive: 'Colmeia',
 	'Random Galaxy': 'Galáxia Aleatória',
 	'Recent seeds': 'Seeds recentes',
 	Recommended: 'Recomendado',
@@ -439,8 +443,8 @@ export const pt: Record<string, string> = {
 		'Os mapas do Stellar Forge funcionam em cima do mod Paint a Galaxy, de Michael Moore. Inscreva-se nele na Steam Workshop e deixe ativado.',
 	'Stellaris Mod (.zip)': 'Mod de Stellaris (.zip)',
 	'Stellaris galaxy maker': 'Criador de galáxias para Stellaris',
-	'The scenes and icons of the game shown in System Forge belong to Paradox Interactive and come from the Stellaris Assets gallery.':
-		'As cenas e os ícones do jogo que aparecem no System Forge pertencem à Paradox Interactive e vêm da galeria Stellaris Assets.',
+	'The scenes and icons of the game shown in Stellar Forge belong to Paradox Interactive and come from the Stellaris Assets gallery.':
+		'As cenas e os ícones do jogo que aparecem no Stellar Forge pertencem à Paradox Interactive e vêm da galeria Stellaris Assets.',
 	'Stellaris is a trademark of Paradox Interactive. Stellar Forge is an independent fan project and is not affiliated with or endorsed by Paradox Interactive.':
 		'Stellaris é uma marca da Paradox Interactive. O Stellar Forge é um projeto independente de fã e não tem ligação nem aprovação da Paradox Interactive.',
 	Step: 'Etapa',
