@@ -248,6 +248,25 @@
 	let svg = $state<SVGSVGElement>();
 	let touch_start: { x: number; y: number } | null = null;
 	let touch_moved_at = 0;
+	let press_timer: ReturnType<typeof setTimeout> | undefined;
+
+	function start_long_press(e: PointerEvent) {
+		clearTimeout(press_timer);
+		if (!e.isPrimary || placement.active) return;
+		const { clientX, clientY, target } = e;
+		const coordinates = get_mouse_coordinates(e, grid_points, grid_delaunay);
+		press_timer = setTimeout(() => {
+			mouse_coordinates = Option.some(coordinates);
+			target?.dispatchEvent(
+				new MouseEvent('contextmenu', {
+					bubbles: true,
+					cancelable: true,
+					clientX,
+					clientY,
+				}),
+			);
+		}, 600);
+	}
 	let transform = $state({ k: 1, x: 0, y: 0 });
 	const zoom_behavior = zoom<SVGSVGElement, unknown>()
 		.extent([
@@ -487,7 +506,10 @@
 </script>
 
 <svelte:document
+	onpointercancel={() => clearTimeout(press_timer)}
 	onpointerup={(e) => {
+		clearTimeout(press_timer);
+		touch_start = null;
 		if (e.button !== 0) return;
 		if (e.pointerType === 'touch' && (ui.touch_pan || !e.isPrimary)) return;
 		if (placement_drag) {
@@ -655,6 +677,12 @@
 		if (performance.now() - touch_moved_at < 1000) {
 			e.preventDefault();
 			e.stopPropagation();
+			return;
+		}
+		clearTimeout(press_timer);
+		if (touch_start) {
+			active_tool = Option.none();
+			tool_points = [];
 		}
 	}}
 	onpointerdowncapture={(e) => {
@@ -662,6 +690,7 @@
 		if (e.pointerType === 'touch') {
 			e.stopPropagation();
 			touch_start = { x: e.clientX, y: e.clientY };
+			start_long_press(e);
 			if (ui.touch_pan || !e.isPrimary) return;
 		}
 		if (placement.active && e.button === 0) {
@@ -733,8 +762,10 @@
 			e.pointerType === 'touch' &&
 			touch_start &&
 			Math.hypot(e.clientX - touch_start.x, e.clientY - touch_start.y) > 6
-		)
+		) {
 			touch_moved_at = performance.now();
+			clearTimeout(press_timer);
+		}
 		if (e.pointerType === 'touch' && (ui.touch_pan || !e.isPrimary)) return;
 		const coordinates = get_mouse_coordinates(e, grid_points, grid_delaunay);
 		mouse_coordinates = Option.some(coordinates);

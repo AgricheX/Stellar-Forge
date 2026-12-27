@@ -218,6 +218,20 @@ export const FORUM_TOPICS: ForumTopic[] = [
 					'Toque no botão da mão pra mover o mapa com um dedo. Toque de novo pra voltar à ferramenta.',
 				],
 			},
+			{
+				title: ['More options', 'Mais opções'],
+				text: [
+					'Press and hold a star system to open its menu, with the details and System Forge.',
+					'Toque e segure num sistema estelar pra abrir o menu dele, com os detalhes e o System Forge.',
+				],
+			},
+			{
+				title: ['System Forge', 'System Forge'],
+				text: [
+					'Drag planets, moons and structures with one finger. Use two fingers to move the view and zoom.',
+					'Arraste planetas, luas e estruturas com um dedo. Use dois dedos pra mover a visão e dar zoom.',
+				],
+			},
 		],
 		link: { label: ['Open the Forge', 'Abrir o Forge'], to: { kind: 'forge' } },
 	},

@@ -55,7 +55,7 @@
 
 <Menu
 	positioning={{
-		placement: 'right-start',
+		placement: window.innerWidth < 768 ? 'bottom-start' : 'right-start',
 		offset: { mainAxis: 0, crossAxis: 0 },
 	}}
 	open={Option.isSome(data)}

@@ -627,6 +627,8 @@ export const pt: Record<string, string> = {
 	'Design star systems planet by planet and use them anywhere on your map.':
 		'Monte sistemas estelares planeta por planeta e use em qualquer lugar do seu mapa.',
 	'Download all (.txt)': 'Baixar todos (.txt)',
+	'Drag things to move them. Two fingers move and zoom the view.':
+		'Arraste pra mover as coisas. Dois dedos movem a visão e dão zoom.',
 	'Drag planets, moons and structures to move them. WASD moves around. Shift snaps. Wheel zooms. Delete removes.':
 		'Arraste planetas, luas e estruturas pra mover. WASD pra se locomover. Shift encaixa. A roda dá zoom. Delete remove.',
 	'Drop a .sav file here or click to choose':
