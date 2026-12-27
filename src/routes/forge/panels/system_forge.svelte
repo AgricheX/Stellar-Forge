@@ -102,6 +102,10 @@
 	let commit_timer: ReturnType<typeof setTimeout> | null = null;
 	let was_open = false;
 	let last_committed = '[]';
+	let last_commit: Promise<void> = Promise.resolve();
+	let undo_left = 0;
+	let redo_left = 0;
+	let stepping = false;
 
 	const current = $derived(
 		systems.find((system) => system.key === current_key) ?? systems[0],
@@ -131,10 +135,16 @@
 		return clone_system(system) as Draft;
 	}
 
+	function load_systems() {
+		systems = editor().project.custom_systems.map(to_draft);
+		last_committed = JSON.stringify($state.snapshot(systems));
+	}
+
 	$effect(() => {
 		if (open && !was_open) {
-			systems = project.custom_systems.map(to_draft);
-			last_committed = JSON.stringify(project.custom_systems);
+			load_systems();
+			undo_left = 0;
+			redo_left = 0;
 			current_key =
 				ui.system_focus && systems.some((s) => s.key === ui.system_focus) ?
 					ui.system_focus
@@ -167,10 +177,43 @@
 		if (serialized === last_committed && extra.length === 0) return;
 		const old_value = JSON.parse(last_committed) as CustomSystem[];
 		last_committed = serialized;
-		void editor().apply_actions([
-			new Action.SetCustomSystemsAction({ old_value, new_value }),
-			...extra,
-		]);
+		last_commit = editor()
+			.apply_actions([
+				new Action.SetCustomSystemsAction({ old_value, new_value }),
+				...extra,
+			])
+			.then(() => {
+				undo_left += 1;
+				redo_left = 0;
+			});
+	}
+
+	async function step_history(direction: 'undo' | 'redo') {
+		if (stepping || dragging) return;
+		stepping = true;
+		try {
+			flush();
+			await last_commit;
+			if (direction === 'undo') {
+				if (undo_left === 0) return;
+				await editor().undo();
+				undo_left -= 1;
+				redo_left += 1;
+			} else {
+				if (redo_left === 0) return;
+				await editor().redo();
+				redo_left -= 1;
+				undo_left += 1;
+			}
+			const index = systems.findIndex((s) => s.key === current_key);
+			load_systems();
+			if (!systems.some((s) => s.key === current_key))
+				current_key =
+					systems[Math.min(Math.max(index, 0), systems.length - 1)]?.key ??
+					null;
+		} finally {
+			stepping = false;
+		}
 	}
 
 	function update_assignments(
@@ -725,6 +768,23 @@
 	function on_key(e: KeyboardEvent) {
 		if (!open) return;
 		const target = e.target as HTMLElement | null;
+		if (e.ctrlKey || e.metaKey) {
+			const typing =
+				target?.tagName === 'TEXTAREA' ||
+				(target instanceof HTMLInputElement &&
+					['text', 'number', 'search'].includes(target.type));
+			if (typing || e.altKey) return;
+			const key = e.key.toLowerCase();
+			const undo = (key === 'z' || key === 'я') && !e.shiftKey;
+			const redo =
+				((key === 'z' || key === 'я') && e.shiftKey) ||
+				key === 'y' ||
+				key === 'н';
+			if (!undo && !redo) return;
+			e.preventDefault();
+			void step_history(undo ? 'undo' : 'redo');
+			return;
+		}
 		if (
 			target &&
 			(target.tagName === 'INPUT' ||
