@@ -68,6 +68,7 @@
 </script>
 
 <Modal
+	scene="a_rift_in_space"
 	open={ui.panel === 'random'}
 	title={t('Random Galaxy')}
 	subtitle={t(

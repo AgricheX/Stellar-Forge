@@ -12,6 +12,7 @@
 	import { Portal, Switch, Tooltip } from '@skeletonlabs/skeleton-svelte';
 	import { t } from '$lib/i18n/index.svelte';
 	import { Icons } from '$lib/components/icons';
+	import GameIcon from '$lib/components/game_icon.svelte';
 	import SectionHeader from '$lib/components/section_header.svelte';
 	import { Record } from 'effect';
 	import { is_canvas_filter_supported } from '$lib/canvas';
@@ -38,7 +39,6 @@
 {#if ui.advanced}
 	<div class="flex flex-wrap gap-1">
 		{#each tool_pairs.filter((tool_pair) => tool_pair.step === step) as tool_pair (tool_pair.id)}
-			{@const Icon = Icons[tool_pair.icon]}
 			{@const active =
 				tool_pair.primary.id === editor().primary_tool_id ||
 				tool_pair.secondary.id === editor().primary_tool_id}
@@ -56,7 +56,7 @@
 					editor().secondary_tool_id = tool_pair.secondary.id;
 				}}
 			>
-				<Icon class="size-3.5" />
+				<GameIcon icon={tool_pair.icon} class="size-3.5" />
 				<span class="font-mono text-[0.6rem] opacity-60">{tool_pair.key}</span>
 			</button>
 		{/each}

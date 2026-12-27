@@ -4,6 +4,7 @@
 	import SiteFooter from '$lib/components/site_footer.svelte';
 	import HeroGalaxy from '$lib/components/hero_galaxy.svelte';
 	import { Icons } from '$lib/components/icons';
+	import SceneBanner from '$lib/components/scene_banner.svelte';
 	import { t, tr } from '$lib/i18n/index.svelte';
 	import { LINKS } from '$lib/links';
 
@@ -49,6 +50,7 @@
 	const extras = $derived([
 		{
 			icon: Icons.Galaxy,
+			scene: 'vortex',
 			title: tr('Famous galaxies', 'Galáxias famosas'),
 			text: tr(
 				'Milky Way, Andromeda and maps inspired by Star Wars, Star Trek, 40k, Mass Effect and more.',
@@ -57,6 +59,7 @@
 		},
 		{
 			icon: Icons.Dices,
+			scene: 'a_rift_in_space',
 			title: tr('100% random', '100% aleatória'),
 			text: tr(
 				'Roll a whole galaxy from a seed and share the seed with friends.',
@@ -65,6 +68,7 @@
 		},
 		{
 			icon: Icons.HardDriveUpload,
+			scene: 'ancient_records',
 			title: tr('From your saves', 'Dos seus saves'),
 			text: tr(
 				'Loved the map of a campaign? Import the save and make it yours.',
@@ -73,6 +77,7 @@
 		},
 		{
 			icon: Icons.Layers,
+			scene: 'intelligence_report',
 			title: tr('Layers and shortcuts', 'Camadas e atalhos'),
 			text: tr(
 				'Lock and hide what you are not editing. Almost everything has a key.',
@@ -80,6 +85,13 @@
 			),
 		},
 	]);
+
+	const STEP_SCENES = [
+		'kaleidoscopic_lights',
+		'supernova',
+		'physics_research',
+		'ship_travel',
+	];
 
 	const steps = $derived([
 		[
@@ -184,8 +196,15 @@
 					)}
 				</p>
 			</div>
-			<div class="max-w-[30rem] w-full mx-auto">
+			<div class="relative max-w-[30rem] w-full mx-auto">
 				<HeroGalaxy />
+				{#each [['pc_gas_giant', 'size-24 -bottom-2 left-0'], ['pc_continental', 'size-14 top-4 right-4'], ['mega_gateway_ruined', 'size-16 bottom-6 right-2']] as [sprite, place] (sprite)}
+					<img
+						src={asset(`/art/sprites/${sprite}.webp`)}
+						alt=""
+						class="absolute pointer-events-none {place}"
+					/>
+				{/each}
 			</div>
 		</div>
 	</section>
@@ -193,16 +212,19 @@
 	<section class="mx-auto max-w-6xl px-4">
 		<ol class="grid grid-cols-2 md:grid-cols-4 gap-3">
 			{#each steps as [title, text], i (title)}
-				<li class="sf-panel p-4 flex gap-3 items-start">
-					<span
-						class="grid place-items-center size-8 shrink-0 rounded-full border border-primary-500/60 text-primary-500 font-mono text-sm"
-					>
-						{i + 1}
-					</span>
-					<span>
-						<span class="block font-semibold">{title}</span>
-						<span class="block text-sm text-surface-600-400">{text}</span>
-					</span>
+				<li class="sf-panel overflow-hidden">
+					<SceneBanner scene={STEP_SCENES[i] ?? null} bare />
+					<div class="p-4 flex gap-3 items-start">
+						<span
+							class="grid place-items-center size-8 shrink-0 rounded-full border border-primary-500/60 text-primary-500 font-mono text-sm"
+						>
+							{i + 1}
+						</span>
+						<span>
+							<span class="block font-semibold">{title}</span>
+							<span class="block text-sm text-surface-600-400">{text}</span>
+						</span>
+					</div>
 				</li>
 			{/each}
 		</ol>
@@ -234,7 +256,10 @@
 	<section class="mx-auto max-w-6xl px-4 mt-16">
 		<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
 			{#each extras as extra (extra.title)}
-				<div class="sf-panel p-4 flex flex-col gap-2">
+				<div class="sf-panel p-4 flex flex-col gap-2 overflow-hidden">
+					<div class="-mx-4 -mt-4 mb-1">
+						<SceneBanner scene={extra.scene} bare />
+					</div>
 					<extra.icon class="size-5 text-primary-500" />
 					<h3 class="font-semibold">{extra.title}</h3>
 					<p class="text-sm text-surface-600-400">{extra.text}</p>
@@ -245,8 +270,14 @@
 
 	<section class="mx-auto max-w-6xl px-4 mt-16">
 		<div
-			class="sf-panel sf-accent-bar p-6 ps-7 flex flex-col md:flex-row gap-5 md:items-center justify-between"
+			class="relative isolate overflow-hidden sf-panel sf-accent-bar p-6 ps-7 flex flex-col md:flex-row gap-5 md:items-center justify-between"
 		>
+			<img
+				src={asset('/art/scenes/galactic_community.webp')}
+				alt=""
+				loading="lazy"
+				class="absolute inset-0 -z-10 size-full object-cover opacity-25"
+			/>
 			<div>
 				<h2 class="text-xl font-bold">
 					{tr('Join the community', 'Entre na comunidade')}

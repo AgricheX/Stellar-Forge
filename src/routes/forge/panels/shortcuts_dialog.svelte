@@ -85,6 +85,7 @@
 </script>
 
 <Modal
+	scene="clocks"
 	open={ui.panel === 'shortcuts'}
 	title={t('Keyboard Shortcuts')}
 	tag="Stellar Forge"

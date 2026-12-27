@@ -6,6 +6,7 @@ export type ForumLink =
 
 export type ForumTopic = {
 	id: string;
+	scene: string;
 	section: Text;
 	title: Text;
 	intro: Text;
@@ -24,6 +25,7 @@ const HELP: Text = ['Help', 'Ajuda'];
 export const FORUM_TOPICS: ForumTopic[] = [
 	{
 		id: 'welcome',
+		scene: 'star_chart',
 		section: START,
 		title: ['What is Stellar Forge', 'O que é o Stellar Forge'],
 		intro: [
@@ -70,6 +72,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'install',
+		scene: 'space_hangar',
 		section: START,
 		title: ['Installing your map', 'Instalando seu mapa'],
 		intro: [
@@ -125,6 +128,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'interface',
+		scene: 'grand_archive',
 		section: START,
 		title: ['Finding your way around', 'Conhecendo a tela'],
 		intro: [
@@ -165,6 +169,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'maps',
+		scene: 'federation_fleet',
 		section: START,
 		title: ['Several maps in one mod', 'Vários mapas em um mod'],
 		intro: [
@@ -191,6 +196,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'phone',
+		scene: 'communication_event',
 		section: START,
 		title: ['Using it on your phone', 'Usando no celular'],
 		intro: [
@@ -217,6 +223,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'brushes',
+		scene: 'kaleidoscopic_lights',
 		section: PAINT,
 		title: ['Brushes and shapes', 'Pincéis e formas'],
 		intro: [
@@ -260,6 +267,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'text',
+		scene: 'ancient_records',
 		section: PAINT,
 		title: ['Text, numbers and emoji', 'Texto, números e emoji'],
 		intro: [
@@ -302,6 +310,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'templates',
+		scene: 'vortex',
 		section: PAINT,
 		title: ['Templates and random galaxies', 'Modelos e galáxias aleatórias'],
 		intro: [
@@ -338,6 +347,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'commands',
+		scene: 'decryption',
 		section: PAINT,
 		title: ['Command bar', 'Barra de comandos'],
 		intro: [
@@ -367,6 +377,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'generate',
+		scene: 'supernova',
 		section: MAP,
 		title: [
 			'Generating stars and hyperlanes',
@@ -406,6 +417,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'tweak',
+		scene: 'physics_research',
 		section: MAP,
 		title: ['Editing by hand', 'Editando à mão'],
 		intro: [
@@ -452,6 +464,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'layers',
+		scene: 'intelligence_report',
 		section: MAP,
 		title: ['Layers', 'Camadas'],
 		intro: [
@@ -477,6 +490,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'system_forge',
+		scene: 'inhabited_solar_system',
 		section: SYSTEMS,
 		title: ['Designing a star system', 'Montando um sistema estelar'],
 		intro: [
@@ -527,6 +541,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'home_world',
+		scene: 'colony_settlement',
 		section: SYSTEMS,
 		title: ['Home systems', 'Sistemas natais'],
 		intro: [
@@ -559,6 +574,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'megastructures',
+		scene: 'megastructure_construction',
 		section: SYSTEMS,
 		title: ['Megastructures and habitats', 'Megaestruturas e habitats'],
 		intro: [
@@ -608,6 +624,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'pre_ftl',
+		scene: 'pre_ftl_medieval',
 		section: SYSTEMS,
 		title: ['Pre-FTL civilizations', 'Civilizações pré-FTL'],
 		intro: [
@@ -661,6 +678,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'use_designs',
+		scene: 'binary_stars',
 		section: SYSTEMS,
 		title: ['Using your designs on the map', 'Usando seus projetos no mapa'],
 		intro: [
@@ -693,6 +711,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'export',
+		scene: 'busy_spaceport',
 		section: SHARE,
 		title: ['Exporting your mod', 'Exportando seu mod'],
 		intro: [
@@ -729,6 +748,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'reopen',
+		scene: 'space_station',
 		section: SHARE,
 		title: ['Updating a mod you made', 'Atualizando um mod que você fez'],
 		intro: [
@@ -761,6 +781,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'save',
+		scene: 'outpost',
 		section: SHARE,
 		title: [
 			'Importing a galaxy from a save',
@@ -800,6 +821,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'troubleshooting',
+		scene: 'debris',
 		section: HELP,
 		title: ['Something went wrong', 'Algo deu errado'],
 		intro: [
@@ -839,6 +861,7 @@ export const FORUM_TOPICS: ForumTopic[] = [
 	},
 	{
 		id: 'shortcuts',
+		scene: 'clocks',
 		section: HELP,
 		title: ['Keyboard shortcuts', 'Atalhos de teclado'],
 		intro: [

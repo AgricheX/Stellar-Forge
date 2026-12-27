@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Icons } from '$lib/components/icons';
+	import GameIcon from '$lib/components/game_icon.svelte';
 	import { get_editor } from '$lib/editor.svelte';
 	import { t } from '$lib/i18n/index.svelte';
 	import { placement } from '$lib/placement.svelte';
@@ -63,7 +64,7 @@
 					{placement.source.style.text.replace(/\n/g, ' ')}
 				</span>
 			{:else if placement.source?.kind === 'galaxy'}
-				<Icons.Galaxy class="size-4 text-primary-500" />
+				<GameIcon icon="Galaxy" />
 				<span class="text-sm font-semibold max-w-40 truncate">
 					{t(placement.source.label)}
 				</span>

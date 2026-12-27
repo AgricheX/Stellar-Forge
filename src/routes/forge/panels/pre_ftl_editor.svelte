@@ -3,7 +3,7 @@
 	import { t } from '$lib/i18n/index.svelte';
 	import { pre_ftl_scene } from '$lib/system/art';
 	import DlcWarning from './dlc_warning.svelte';
-	import SceneBanner from './scene_banner.svelte';
+	import SceneBanner from '$lib/components/scene_banner.svelte';
 	import type { PreFtl } from '$lib/models/custom_system';
 	import {
 		AUTHORITIES,

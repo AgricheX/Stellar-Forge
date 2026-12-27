@@ -110,6 +110,7 @@
 />
 
 <Modal
+	scene="space_station"
 	{open}
 	title={t('Open mod (.zip)')}
 	subtitle={t(

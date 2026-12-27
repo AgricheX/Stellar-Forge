@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Icons } from '$lib/components/icons';
+	import GameIcon from '$lib/components/game_icon.svelte';
 	import { get_editor } from '$lib/editor.svelte';
 	import { tool_pairs } from '$lib/models/tool';
 	import { t } from '$lib/i18n/index.svelte';
@@ -51,7 +52,6 @@
 		class="hidden md:block mb-1 h-px w-6 bg-primary-500/60 shadow-[0_0_6px_rgba(229,50,45,0.8)]"
 	></span>
 	{#each pairs as pair, i (pair.id)}
-		{@const Icon = Icons[pair.icon]}
 		{@const active =
 			editor().primary_tool_id === pair.primary.id ||
 			editor().primary_tool_id === pair.secondary.id}
@@ -67,7 +67,7 @@
 					editor().secondary_tool_id = pair.secondary.id;
 				}}
 			>
-				<Icon class="size-[1.1rem]" />
+				<GameIcon icon={pair.icon} class="size-[1.1rem]" large="size-6" />
 				{#if locked}
 					<Icons.Lock
 						class="absolute bottom-0.5 right-0.5 size-2.5 text-warning-500"
@@ -128,7 +128,7 @@
 			aria-label={t('System Forge')}
 			onclick={() => ui.open('system')}
 		>
-			<Icons.Orbit class="size-[1.1rem]" />
+			<GameIcon icon="Orbit" large="size-7" />
 		</Tooltip.Trigger>
 		{@render tip(t('System Forge'), 'Alt S')}
 	</Tooltip>

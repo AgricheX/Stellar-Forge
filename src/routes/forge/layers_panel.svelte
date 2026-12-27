@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Icons } from '$lib/components/icons';
+	import GameIcon from '$lib/components/game_icon.svelte';
 	import { get_editor } from '$lib/editor.svelte';
 	import { t } from '$lib/i18n/index.svelte';
 	import { LAYERS, ui, get_tool_layer, type LayerId } from '$lib/ui.svelte';
@@ -62,7 +63,6 @@
 		</header>
 		<ul class="py-1">
 			{#each LAYERS as layer, i (layer.id)}
-				{@const Icon = Icons[layer.icon]}
 				{@const state = ui.layers[layer.id]}
 				{@const visible = ui.is_visible(layer.id)}
 				{@const n = count(layer.id)}
@@ -78,7 +78,9 @@
 							class="absolute left-0 top-1 bottom-1 w-0.5 rounded bg-primary-500 shadow-[0_0_8px_rgba(229,50,45,0.8)]"
 						></span>
 					{/if}
-					<Icon class="size-3.5 shrink-0 text-surface-600-400" />
+					<span class="grid place-items-center size-5 shrink-0">
+						<GameIcon icon={layer.icon} class="size-3.5 text-surface-600-400" />
+					</span>
 					<span class="text-xs grow truncate" title={t(layer.name)}>
 						{t(layer.name)}
 					</span>

@@ -41,6 +41,7 @@
 </script>
 
 <Modal
+	scene="space_hangar"
 	open={ui.panel === 'guide'}
 	title={t('How to Install')}
 	subtitle={t('From the browser to your Stellaris galaxy in five steps.')}

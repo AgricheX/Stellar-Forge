@@ -5,17 +5,30 @@
 		scene,
 		label = '',
 		icon = null,
-	}: { scene: string | null; label?: string; icon?: string | null } = $props();
+		bare = false,
+		wide = false,
+	}: {
+		scene: string | null;
+		label?: string;
+		icon?: string | null;
+		bare?: boolean;
+		wide?: boolean;
+	} = $props();
 </script>
 
 {#if scene}
 	<div
-		class="relative overflow-hidden rounded-md border border-surface-200-800 aspect-[3/1] shrink-0"
+		class={[
+			'relative overflow-hidden shrink-0',
+			wide ? 'h-28 md:h-44' : 'aspect-[3/1]',
+			!bare && 'rounded-md border border-surface-200-800',
+		]}
 	>
 		<img
 			src={asset(`/art/scenes/${scene}.webp`)}
 			alt=""
 			class="absolute inset-0 size-full object-cover"
+			loading="lazy"
 			draggable="false"
 		/>
 		{#if label}
