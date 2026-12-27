@@ -485,6 +485,13 @@ export const FORUM_TOPICS: ForumTopic[] = [
 		],
 		items: [
 			{
+				title: ['Moving around', 'Se locomovendo'],
+				text: [
+					'Drag the empty space, hold the middle mouse button or use WASD (or the arrows) to move around. The wheel zooms where the mouse is, and 0 goes back to the center.',
+					'Arraste o espaço vazio, segure o botão do meio do mouse ou use WASD (ou as setas) pra se locomover. A roda dá zoom onde o mouse está, e 0 volta pro centro.',
+				],
+			},
+			{
 				title: ['Star', 'Estrela'],
 				text: [
 					'Pick the star class (from red dwarfs to black holes) and its size. Add companion stars for binary or trinary systems.',

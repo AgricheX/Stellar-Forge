@@ -93,6 +93,10 @@
 	let current_key = $state<string | null>(null);
 	let selected = $state<{ kind: Kind; id: string } | null>(null);
 	let view_zoom = $state(1);
+	let pan = $state({ x: 0, y: 0 });
+	let panning = $state<{ id: number; x: number; y: number } | null>(null);
+	let pan_moved = false;
+	let pan_keys = $state<string[]>([]);
 	let show_code = $state(false);
 	let dragging = $state<{ kind: Kind | 'moon'; id: string } | null>(null);
 	let drag_start: { x: number; y: number } | null = null;
@@ -145,6 +149,9 @@
 			load_systems();
 			undo_left = 0;
 			redo_left = 0;
+			pan = { x: 0, y: 0 };
+			pan_keys = [];
+			panning = null;
 			current_key =
 				ui.system_focus && systems.some((s) => s.key === ui.system_focus) ?
 					ui.system_focus
@@ -253,6 +260,7 @@
 			: blank_system(name, key);
 		systems.push(to_draft(system));
 		current_key = key;
+		pan = { x: 0, y: 0 };
 		selected = null;
 		schedule_commit();
 	}
@@ -274,6 +282,7 @@
 		}
 		systems.push(copy);
 		current_key = copy.key;
+		pan = { x: 0, y: 0 };
 		schedule_commit();
 	}
 
@@ -292,6 +301,7 @@
 			return;
 		systems = systems.filter((s) => s.key !== key);
 		current_key = systems[0]?.key ?? null;
+		pan = { x: 0, y: 0 };
 		selected = null;
 		flush(update_assignments(key, null));
 	}
@@ -516,7 +526,7 @@
 		return { orbit: Math.hypot(x, y), angle: angle < 0 ? angle + 360 : angle };
 	}
 
-	function pointer_position(e: PointerEvent) {
+	function pointer_position(e: MouseEvent) {
 		if (!svg) return { x: 0, y: 0 };
 		const point = svg.createSVGPoint();
 		point.x = e.clientX;
@@ -601,6 +611,10 @@
 	}
 
 	function on_pointer_move(e: PointerEvent) {
+		if (panning) {
+			move_pan(e);
+			return;
+		}
 		if (!dragging || !current) return;
 		if (
 			drag_start &&
@@ -651,6 +665,13 @@
 	}
 
 	function on_pointer_up(e: PointerEvent) {
+		if (panning) {
+			if (e.pointerId !== panning.id) return;
+			if (!pan_moved && e.type === 'pointerup' && e.button === 0)
+				selected = null;
+			panning = null;
+			return;
+		}
 		if (drag_point && e.type === 'pointerup') drop_mega(drag_point, e.shiftKey);
 		if (dragging && !drag_start) schedule_commit();
 		dragging = null;
@@ -723,6 +744,7 @@
 				systems.push(draft);
 			}
 			current_key = systems.at(-1)?.key ?? null;
+			pan = { x: 0, y: 0 };
 			selected = null;
 			schedule_commit();
 			toaster.success({
@@ -757,11 +779,82 @@
 		ui.close();
 	}
 
+	function set_pan(x: number, y: number) {
+		const limit = view_radius * view_zoom * 1.2;
+		pan = {
+			x: Math.min(Math.max(x, -limit), limit),
+			y: Math.min(Math.max(y, -limit), limit),
+		};
+	}
+
+	function reset_view() {
+		pan = { x: 0, y: 0 };
+		view_zoom = 1;
+	}
+
+	function start_pan(e: PointerEvent) {
+		if (dragging || panning) return;
+		panning = { id: e.pointerId, x: e.clientX, y: e.clientY };
+		pan_moved = false;
+	}
+
+	function move_pan(e: PointerEvent) {
+		if (!panning || !svg || e.pointerId !== panning.id) return;
+		const dx = e.clientX - panning.x;
+		const dy = e.clientY - panning.y;
+		if (!pan_moved && Math.hypot(dx, dy) < 3) return;
+		const scale = svg.getScreenCTM()?.a;
+		if (!scale) return;
+		pan_moved = true;
+		panning.x = e.clientX;
+		panning.y = e.clientY;
+		set_pan(pan.x - dx / scale, pan.y - dy / scale);
+	}
+
+	const PAN_KEYS: Record<string, [number, number]> = {
+		KeyW: [0, -1],
+		KeyA: [-1, 0],
+		KeyS: [0, 1],
+		KeyD: [1, 0],
+		ArrowUp: [0, -1],
+		ArrowLeft: [-1, 0],
+		ArrowDown: [0, 1],
+		ArrowRight: [1, 0],
+	};
+
+	$effect(() => {
+		const directions = pan_keys.flatMap((code) =>
+			PAN_KEYS[code] ? [PAN_KEYS[code]] : [],
+		);
+		const dx = Math.sign(directions.reduce((sum, [x]) => sum + x, 0));
+		const dy = Math.sign(directions.reduce((sum, [, y]) => sum + y, 0));
+		if (!open || (dx === 0 && dy === 0)) return;
+		let last_time = performance.now();
+		let frame = requestAnimationFrame(function step(time) {
+			const distance = (view_radius * Math.max(0, time - last_time)) / 900;
+			last_time = time;
+			set_pan(pan.x + dx * distance, pan.y + dy * distance);
+			frame = requestAnimationFrame(step);
+		});
+		return () => cancelAnimationFrame(frame);
+	});
+
+	function on_key_up(e: KeyboardEvent) {
+		pan_keys = pan_keys.filter((code) => code !== e.code);
+	}
+
 	function on_wheel(e: WheelEvent) {
 		e.preventDefault();
+		const point = pointer_position(e);
+		const old_radius = view_radius;
 		view_zoom = Math.min(
 			Math.max(view_zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), 0.4),
 			6,
+		);
+		const ratio = view_radius / old_radius;
+		set_pan(
+			point.x + (pan.x - point.x) * ratio,
+			point.y + (pan.y - point.y) * ratio,
 		);
 	}
 
@@ -785,6 +878,17 @@
 			void step_history(undo ? 'undo' : 'redo');
 			return;
 		}
+		if (e.code in PAN_KEYS && !e.altKey) {
+			const letter = e.code.startsWith('Key');
+			const busy =
+				target instanceof HTMLInputElement ?
+					!letter || ['text', 'number', 'search'].includes(target.type)
+				:	target?.tagName === 'SELECT' || target?.tagName === 'TEXTAREA';
+			if (busy) return;
+			e.preventDefault();
+			if (!pan_keys.includes(e.code)) pan_keys = [...pan_keys, e.code];
+			return;
+		}
 		if (
 			target &&
 			(target.tagName === 'INPUT' ||
@@ -800,6 +904,7 @@
 		if (e.key === 'b' || e.key === 'B') add_belt();
 		if (e.key === 'm' || e.key === 'M') add_megastructure();
 		if (e.key === 'r' || e.key === 'R') reroll();
+		if (e.key === '0') reset_view();
 	}
 </script>
 
@@ -807,6 +912,13 @@
 	onkeydown={on_key}
 	onpointermove={on_pointer_move}
 	onpointerup={on_pointer_up}
+	onpointercancel={on_pointer_up}
+	onkeyup={on_key_up}
+	onmousedown={(e) => {
+		if (open && e.button === 1 && svg?.contains(e.target as Node))
+			e.preventDefault();
+	}}
+	onblur={() => (pan_keys = [])}
 />
 
 <input
@@ -877,6 +989,7 @@
 							]}
 							onclick={() => {
 								current_key = system.key;
+								pan = { x: 0, y: 0 };
 								selected = null;
 							}}
 						>
@@ -989,6 +1102,13 @@
 					</button>
 					<button
 						class="sf-icon-btn sf-glass"
+						title={`${t('Reset camera')} (0)`}
+						onclick={reset_view}
+					>
+						<Icons.Crosshair class="size-4" />
+					</button>
+					<button
+						class="sf-icon-btn sf-glass"
 						aria-pressed={show_code}
 						title={t('Show code')}
 						onclick={() => (show_code = !show_code)}
@@ -999,13 +1119,20 @@
 				{@const star = star_info(current.star_class)}
 				<svg
 					bind:this={svg}
-					class="grow w-full h-full select-none touch-none"
-					viewBox="{-view_radius} {-view_radius} {view_radius *
+					class="grow w-full h-full select-none touch-none {panning ?
+						'cursor-grabbing'
+					:	'cursor-grab'}"
+					viewBox="{pan.x - view_radius} {pan.y - view_radius} {view_radius *
 						2} {view_radius * 2}"
 					role="application"
 					onwheel={on_wheel}
 					onpointerdown={(e) => {
-						if (e.target === svg) selected = null;
+						if (e.target === svg && e.button === 0) start_pan(e);
+					}}
+					onpointerdowncapture={(e) => {
+						if (e.button !== 1) return;
+						e.stopPropagation();
+						start_pan(e);
 					}}
 				>
 					<defs>
@@ -1029,10 +1156,10 @@
 						</pattern>
 					</defs>
 					<rect
-						x={-view_radius}
-						y={-view_radius}
-						width={view_radius * 2}
-						height={view_radius * 2}
+						x={pan.x - view_radius * 3}
+						y={pan.y - view_radius * 3}
+						width={view_radius * 6}
+						height={view_radius * 6}
 						fill="url(#sf-grid)"
 						pointer-events="none"
 					/>
@@ -1306,7 +1433,7 @@
 					class="absolute bottom-3 left-3 text-[0.7rem] text-surface-500 sf-glass px-2 py-1 pointer-events-none"
 				>
 					{t(
-						'Drag planets, moons and structures to move them. Shift snaps. Wheel zooms. Delete removes.',
+						'Drag planets, moons and structures to move them, or the empty space to move around (WASD too). Shift snaps. Wheel zooms. Delete removes.',
 					)}
 				</p>
 				{#if show_code}
