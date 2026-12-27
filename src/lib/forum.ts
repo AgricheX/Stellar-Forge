@@ -520,6 +520,13 @@ export const FORUM_TOPICS: ForumTopic[] = [
 				],
 			},
 			{
+				title: ['Duplicating items', 'Duplicando itens'],
+				text: [
+					'Select an item and press Duplicate or Ctrl+D. The copy goes to the next free spot on the same orbit, so you can repeat it to fill the orbit. Ctrl+click selects several items to duplicate, move or delete together.',
+					'Selecione um item e aperte Duplicar ou Ctrl+D. A cópia vai pro próximo lugar livre da mesma órbita, então dá pra repetir até encher a órbita. Ctrl+clique seleciona vários itens pra duplicar, mover ou apagar juntos.',
+				],
+			},
+			{
 				title: ['Star', 'Estrela'],
 				text: [
 					'Pick the star class (from red dwarfs to black holes) and its size. Add companion stars for binary or trinary systems.',
