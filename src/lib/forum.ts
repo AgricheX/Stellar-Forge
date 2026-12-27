@@ -586,8 +586,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 					'Planetas em volta de outra estrela',
 				],
 				text: [
-					'Click a star and use the Put in orbit of this star buttons in its panel to add planets, belts and megastructures around it. With the star selected, the buttons above the map do the same. Drag the star and everything around it moves along.',
-					'Clique numa estrela e use os botões Colocar em órbita desta estrela, no painel dela, pra adicionar planetas, cinturões e megaestruturas em volta. Com a estrela selecionada, os botões em cima do mapa fazem o mesmo. Arraste a estrela e tudo em volta dela vai junto.',
+					'Click a star and use the Put in orbit of this star buttons in its panel to add planets, belts and megastructures around it. With the star selected, the buttons above the map do the same. Drag the star to any corner and everything around it moves along. Stars have no orbit line of their own, just like in the game.',
+					'Clique numa estrela e use os botões Colocar em órbita desta estrela, no painel dela, pra adicionar planetas, cinturões e megaestruturas em volta. Com a estrela selecionada, os botões em cima do mapa fazem o mesmo. Arraste a estrela pra qualquer canto e tudo em volta dela vai junto. As estrelas não têm linha de órbita própria, igual no jogo.',
 				],
 			},
 			{
