@@ -5,7 +5,7 @@
 	import HeroGalaxy from '$lib/components/hero_galaxy.svelte';
 	import { Icons } from '$lib/components/icons';
 	import SceneBanner from '$lib/components/scene_banner.svelte';
-	import { t, tr } from '$lib/i18n/index.svelte';
+	import { i18n, t, tr } from '$lib/i18n/index.svelte';
 	import { LINKS } from '$lib/links';
 
 	const features = $derived([
@@ -196,15 +196,8 @@
 					)}
 				</p>
 			</div>
-			<div class="relative max-w-[30rem] w-full mx-auto">
+			<div class="max-w-[30rem] w-full mx-auto">
 				<HeroGalaxy />
-				{#each [['pc_gas_giant', 'size-24 -bottom-2 left-0'], ['pc_continental', 'size-14 top-4 right-4'], ['mega_gateway_ruined', 'size-16 bottom-6 right-2']] as [sprite, place] (sprite)}
-					<img
-						src={asset(`/art/sprites/${sprite}.webp`)}
-						alt=""
-						class="absolute pointer-events-none {place}"
-					/>
-				{/each}
 			</div>
 		</div>
 	</section>
@@ -244,10 +237,12 @@
 					<p class="text-surface-600-400 leading-relaxed">{feature.text}</p>
 				</div>
 				<img
-					src={asset(`/preview/${feature.image}.jpg`)}
+					src={asset(`/preview/${feature.image}_${i18n.locale}.jpg`)}
 					alt={feature.title}
+					width="1600"
+					height="900"
 					loading="lazy"
-					class="rounded-container border border-surface-200-800 shadow-2xl shadow-black/50"
+					class="w-full h-auto rounded-container border border-surface-200-800 shadow-2xl shadow-black/50"
 				/>
 			</article>
 		{/each}
