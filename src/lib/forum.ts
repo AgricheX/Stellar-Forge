@@ -550,8 +550,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 			{
 				title: ['Asteroid belts', 'Cinturões de asteroides'],
 				text: [
-					'B adds a rocky or icy belt. Drag it to change its radius.',
-					'B adiciona um cinturão rochoso ou gelado. Arraste pra mudar o raio.',
+					'B adds a rocky or icy belt. Drag it to change its radius. The game only accepts belts around the center, so around a loose star the export makes a ring of real asteroids.',
+					'B adiciona um cinturão rochoso ou gelado. Arraste pra mudar o raio. O jogo só aceita cinturões em volta do centro, então em volta de uma estrela solta a exportação faz um anel de asteroides de verdade.',
 				],
 			},
 			{
@@ -733,8 +733,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 			{
 				title: ['Home world', 'Mundo natal'],
 				text: [
-					'Tick Home world on a planet. It uses the ideal class of the species that spawns there and gets the normal starting buildings and resources.',
-					'Marque Mundo natal num planeta. Ele usa a classe ideal da espécie que nascer ali e recebe os prédios e recursos iniciais normais.',
+					'Tick Home world on a planet. It uses the ideal class of the species that spawns there and gets the normal starting buildings and resources. If you pick another class after that, such as Gaia, the empire starts on the class you picked.',
+					'Marque Mundo natal num planeta. Ele usa a classe ideal da espécie que nascer ali e recebe os prédios e recursos iniciais normais. Se depois disso você escolher outra classe, como Gaia, o império começa na classe que você escolheu.',
 				],
 			},
 			{
@@ -787,8 +787,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 			{
 				title: ['Ruins and endgame', 'Ruínas e fim de jogo'],
 				text: [
-					'The ruined Synaptic Lathe and the shattered Behemoth eggs are scenery, because the game cannot repair them. The Aetherophasic Engine and the Horizon Needle belong to the end of the game, so read the yellow warning before using them. The reroll never adds those two.',
-					'O Torno Sináptico em ruínas e os ovos de Behemoth quebrados são cenário, porque o jogo não tem como consertar. O Motor Etérico e a Agulha do Horizonte são de fim de jogo, então leia o aviso amarelo antes de usar. O sorteio nunca coloca esses dois.',
+					'The ruined Synaptic Lathe and the shattered Behemoth eggs are scenery, because the game cannot repair them. The Horizon Needle is scenery too, because the finished one needs an owner. The Aetherophasic Engine belongs to the end of the game, so read the yellow warning before using it. The reroll never adds those two.',
+					'O Torno Sináptico em ruínas e os ovos de Behemoth quebrados são cenário, porque o jogo não tem como consertar. A Agulha do Horizonte também é cenário, porque a pronta precisa de dono. O Motor Etérico é de fim de jogo, então leia o aviso amarelo antes de usar. O sorteio nunca coloca esses dois.',
 				],
 			},
 			{

@@ -72,3 +72,31 @@ export function star_host(system: Layout, body: Body): string {
 	}
 	return seen.has(parent) ? CENTER : parent;
 }
+
+export const MAX_REACH = 500;
+
+export function system_reach(
+	system: Pick<
+		CustomSystem,
+		'star_orbit' | 'star_angle' | 'bodies' | 'belts' | 'megastructures'
+	>,
+): number {
+	const distance = (id: string) => {
+		const spot = center_of(system, id);
+		return Math.hypot(spot.x, spot.y);
+	};
+	return Math.round(
+		Math.max(
+			system.star_orbit,
+			...system.bodies.map((body) => distance(body.id)),
+			...system.belts.map((belt) => distance(belt.parent) + belt.radius),
+			...system.megastructures
+				.filter((mega) => !mega.anchor)
+				.map((mega) => {
+					const center = center_of(system, mega.parent);
+					const step = polar(mega.orbit, mega.angle);
+					return Math.hypot(center.x + step.x, center.y + step.y);
+				}),
+		),
+	);
+}

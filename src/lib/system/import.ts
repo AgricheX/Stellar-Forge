@@ -205,7 +205,11 @@ function saved_systems(txt: string): Map<string, CustomSystem> {
 		const system = Schema.decodeUnknownOption(Schema.parseJson(CustomSystem))(
 			data,
 		);
-		if (Option.isSome(system) && txt.includes(system_code(system.value)))
+		if (
+			Option.isSome(system) &&
+			(txt.includes(system_code(system.value)) ||
+				txt.includes(system_code(system.value, false, true)))
+		)
 			saved.set(system.value.key, system.value);
 		data = '';
 	}
