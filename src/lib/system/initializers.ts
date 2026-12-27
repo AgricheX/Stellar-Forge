@@ -223,6 +223,22 @@ function ring_bodies(system: CustomSystem): Body[] {
 		);
 }
 
+export function habitat_offset(
+	system: CustomSystem,
+	mega: Megastructure,
+): { orbit: number; angle: number } {
+	if (mega.offset) return mega.offset;
+	const index = system.megastructures
+		.filter(
+			(other) =>
+				is_complete(other) &&
+				other.anchor === mega.anchor &&
+				other.type === mega.type,
+		)
+		.findIndex((other) => other.id === mega.id);
+	return { orbit: 9.899, angle: (135 + index * 90) % 360 };
+}
+
 function habitat_code(
 	system: CustomSystem,
 	mega: Megastructure,
@@ -233,21 +249,14 @@ function habitat_code(
 			`\t\tevent_target:${target} = { set_planet_flag = habitat_build_site }`,
 			`\t\tspawn_megastructure = { type = "habitat_central_complex_ruined" coords_from = event_target:${target} }`,
 		];
-	const index = system.megastructures
-		.filter(
-			(other) =>
-				is_complete(other) &&
-				other.anchor === mega.anchor &&
-				other.type === mega.type,
-		)
-		.findIndex((other) => other.id === mega.id);
+	const offset = habitat_offset(system, mega);
 	return [
 		`\t\tspawn_planet = {`,
 		`\t\t\tclass = "pc_habitat"`,
 		`\t\t\tlocation = event_target:${target}`,
 		`\t\t\torbit_location = yes`,
-		`\t\t\torbit_angle_offset = ${normalize_angle(135 + index * 90)}`,
-		`\t\t\torbit_distance_offset = 9.899`,
+		`\t\t\torbit_angle_offset = ${normalize_angle(offset.angle)}`,
+		`\t\t\torbit_distance_offset = ${offset.orbit}`,
 		`\t\t\tsize = 6`,
 		`\t\t\thas_ring = no`,
 		`\t\t\tinit_effect = {`,

@@ -52,6 +52,12 @@ export const Megastructure = Schema.Struct({
 	anchor: Schema.String,
 	complete: Schema.optionalWith(Schema.Boolean, { default: () => false }),
 	stage: Schema.optionalWith(Schema.String, { default: () => '' }),
+	offset: Schema.optionalWith(
+		Schema.NullOr(
+			Schema.Struct({ orbit: Schema.Number, angle: Schema.Number }),
+		),
+		{ default: () => null },
+	),
 });
 export type Megastructure = typeof Megastructure.Type;
 

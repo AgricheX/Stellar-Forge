@@ -494,8 +494,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 			{
 				title: ['Planets and moons', 'Planetas e luas'],
 				text: [
-					'Add planets (P) and drag them around their orbit. Each one has a class, size, ring and moons, and moons have their own class and size too.',
-					'Adicione planetas (P) e arraste pela órbita. Cada um tem classe, tamanho, anel e luas, e as luas também têm classe e tamanho próprios.',
+					'Add planets (P) and drag them around their orbit. Moons can be dragged around their planet too. Each one has a class, size, ring and moons, and moons have their own class and size too.',
+					'Adicione planetas (P) e arraste pela órbita. As luas também podem ser arrastadas em volta do planeta. Cada um tem classe, tamanho, anel e luas, e as luas também têm classe e tamanho próprios.',
 				],
 			},
 			{
@@ -562,8 +562,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 			{
 				title: ['Adding one', 'Como adicionar'],
 				text: [
-					'Click Megastructure or press M, then pick the type. Some float freely and can be dragged. Others stay on a star or planet that you choose in Location.',
-					'Clique em Megaestrutura ou aperte M e escolha o tipo. Algumas ficam soltas e podem ser arrastadas. Outras ficam numa estrela ou planeta que você escolhe em Local.',
+					'Click Megastructure or press M, then pick the type. Some float freely and can be dragged. Others stay on a star or planet: drag them onto another one or pick it in Location. A complete habitat can also be dragged around its planet.',
+					'Clique em Megaestrutura ou aperte M e escolha o tipo. Algumas ficam soltas e podem ser arrastadas. Outras ficam numa estrela ou planeta: arraste até outro ou escolha em Local. Um habitat completo também pode ser arrastado em volta do planeta.',
 				],
 			},
 			{
