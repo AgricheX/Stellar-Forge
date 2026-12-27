@@ -586,8 +586,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 					'Planetas em volta de outra estrela',
 				],
 				text: [
-					'Add a companion star and keep it selected. New planets (P), belts (B) and free megastructures (M) now orbit it. Drag the star and everything around it moves along.',
-					'Adicione uma estrela companheira e deixe ela selecionada. Planetas (P), cinturões (B) e megaestruturas livres (M) novos passam a orbitar ela. Arraste a estrela e tudo em volta dela vai junto.',
+					'Click a star and use the Put in orbit of this star buttons in its panel to add planets, belts and megastructures around it. With the star selected, the buttons above the map do the same. Drag the star and everything around it moves along.',
+					'Clique numa estrela e use os botões Colocar em órbita desta estrela, no painel dela, pra adicionar planetas, cinturões e megaestruturas em volta. Com a estrela selecionada, os botões em cima do mapa fazem o mesmo. Arraste a estrela e tudo em volta dela vai junto.',
 				],
 			},
 			{
