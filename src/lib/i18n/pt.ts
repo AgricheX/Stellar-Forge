@@ -951,13 +951,17 @@ export const pt: Record<string, string> = {
 		'O jogo não tem como consertar, então ela fica no sistema como cenário.',
 	'Starts built and without an owner, with the specimen exhibition and the vivarium for space creatures. Whoever claims the system gets it and cannot build a second one.':
 		'Começa pronto e sem dono, com a exposição de espécimes e o viveiro das criaturas espaciais. Quem dominar o sistema fica com ele e não pode construir um segundo.',
-	'Starts built and without an owner.': 'Começa pronta e sem dono.',
+	'Scenery only.': 'Só cenário.',
 	'Starts ruined and without an owner. In the game, only an empire at the last crisis level can rebuild it.':
 		'Começa arruinado e sem dono. No jogo, só um império no último nível de crise consegue reconstruir.',
 	'Endgame: whoever finishes this engine in the game can destroy the galaxy and win. From the construction stages on, whoever claims the system may be able to finish it.':
 		'Fim de jogo: quem terminar esse motor no jogo pode destruir a galáxia e vencer. A partir dos estágios de construção, quem dominar o sistema talvez consiga terminar.',
-	'Endgame: in the game, the Needle turns into a ship as soon as it is built, and that is what leads to victory. Placed here, it may work only as scenery.':
-		'Fim de jogo: no jogo, a Agulha vira uma nave assim que fica pronta, e é isso que leva à vitória. Colocada aqui, ela pode funcionar só como cenário.',
+	'In the game, a finished Needle turns into a ship and needs an owner, so here it is only scenery: it shows the model, does nothing and does not lead to victory.':
+		'No jogo, a Agulha pronta vira uma nave e precisa de dono, então aqui ela é só cenário: mostra o modelo, não faz nada e não leva à vitória.',
+	'This system reaches {reach} units from the center. Past {max}, the game writes a "too big" warning in its log and ships take much longer to cross it.':
+		'Este sistema chega a {reach} unidades do centro. Acima de {max}, o jogo escreve um aviso de "grande demais" no log e as naves demoram bem mais pra atravessar.',
+	'The game only accepts asteroid belts around the center of the system. Around a loose star, the export makes a ring of real asteroids instead.':
+		'O jogo só aceita cinturões de asteroides em volta do centro do sistema. Em volta de uma estrela solta, a exportação faz um anel de asteroides de verdade.',
 	Ruined: 'Arruinada',
 	Destroyed: 'Destruída',
 	Complete: 'Completa',

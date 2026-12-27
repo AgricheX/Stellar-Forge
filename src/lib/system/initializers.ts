@@ -90,6 +90,85 @@ function anchored(system: CustomSystem, anchor: string): boolean {
 	);
 }
 
+type PlacedBody = Body & { entity?: string };
+
+const NEEDLE = 'cosmogenesis_needle';
+
+const BELT_ASTEROIDS: Record<string, string> = {
+	icy_asteroid_belt: 'pc_ice_asteroid',
+};
+
+function belt_bodies(system: CustomSystem, belt: Belt, host: string): Body[] {
+	const count = Math.min(12, Math.max(6, round(belt.radius / 12)));
+	return Array.from({ length: count }, (_, i) => ({
+		id: `${belt.id}_${i}`,
+		kind: 'planet' as const,
+		name: '',
+		class: BELT_ASTEROIDS[belt.type] ?? 'pc_asteroid',
+		orbit: Math.max(1, belt.radius + (((i * 5) % 3) - 1) * 3),
+		angle: normalize_angle((i * 360) / count + (((i * 7) % 5) - 2) * 3),
+		size: 2 + (i % 3),
+		ring: false,
+		home: false,
+		parent: host,
+		preftl: null,
+		moons: [],
+	})).filter(
+		(rock) =>
+			!system.bodies.some((body) => {
+				if (body.parent !== host) return false;
+				const a = polar(rock.orbit, rock.angle);
+				const b = polar(body.orbit, body.angle);
+				return Math.hypot(a.x - b.x, a.y - b.y) < 14;
+			}),
+	);
+}
+
+function needle_body(mega: Megastructure): PlacedBody {
+	return {
+		id: mega.id,
+		kind: 'planet',
+		name: 'NAME_Cosmogenesis_Sphere',
+		class: 'pc_asteroid',
+		orbit: mega.orbit,
+		angle: mega.angle,
+		size: 5,
+		ring: false,
+		home: false,
+		parent: mega.parent,
+		preftl: null,
+		moons: [],
+		entity: 'monadic_qerr_entity',
+	};
+}
+
+export function belt_as_rocks(system: CustomSystem, belt: Belt): boolean {
+	const host = belt_host(system, belt);
+	return host !== CENTER && (host !== MAIN_STAR || system.star_orbit > 0);
+}
+
+function game_layout(system: CustomSystem): CustomSystem {
+	const belts: Belt[] = [];
+	const bodies: PlacedBody[] = [...system.bodies];
+	for (const belt of system.belts) {
+		if (!belt_as_rocks(system, belt)) belts.push({ ...belt, parent: CENTER });
+		else bodies.push(...belt_bodies(system, belt, belt_host(system, belt)));
+	}
+	bodies.push(
+		...system.megastructures
+			.filter((mega) => mega.type === NEEDLE)
+			.map(needle_body),
+	);
+	return {
+		...system,
+		belts,
+		bodies,
+		megastructures: system.megastructures.filter(
+			(mega) => mega.type !== NEEDLE,
+		),
+	};
+}
+
 function belt_code(belt: Belt, tab: string): string {
 	return [
 		`${tab}asteroid_belt = {`,
@@ -121,9 +200,10 @@ function star_lines(system: CustomSystem, host: string, tab: string): string[] {
 
 function orbit_code(
 	system: CustomSystem,
-	bodies: readonly Body[],
+	bodies: readonly PlacedBody[],
 	host: string,
 	tab: string,
+	legacy: boolean,
 	start = { orbit: 0, angle: 0 },
 ): string[] {
 	let previous = start;
@@ -155,9 +235,10 @@ function orbit_code(
 				[
 					...star_lines(system, body.id, `${tab}\t`),
 					...(body.kind === 'star' ?
-						orbit_code(system, bodies, body.id, `${tab}\t`)
+						orbit_code(system, bodies, body.id, `${tab}\t`, legacy)
 					:	[]),
 				],
+				legacy,
 			),
 		);
 		previous = { orbit: body.orbit, angle: body.angle };
@@ -166,11 +247,12 @@ function orbit_code(
 }
 
 function body_code(
-	body: Body,
+	body: PlacedBody,
 	previous: { orbit: number; angle: number },
 	target: string | null,
 	tab: string,
 	satellites: string[],
+	legacy: boolean,
 ): string {
 	const lines = [`${tab}planet = {`];
 	if (body.name) lines.push(`${tab}\tname = ${quote(body.name)}`);
@@ -181,6 +263,7 @@ function body_code(
 		`${tab}\tsize = ${round(body.size)}`,
 		`${tab}\thas_ring = ${body.ring ? 'yes' : 'no'}`,
 	);
+	if (body.entity) lines.push(`${tab}\tentity = ${quote(body.entity)}`);
 	if (target) {
 		lines.push(
 			`${tab}\tinit_effect = {`,
@@ -196,6 +279,9 @@ function body_code(
 			`${tab}\tmodifiers = none`,
 			`${tab}\tinit_effect = {`,
 			`${tab}\t\tprevent_anomaly = yes`,
+			...(body.class === IDEAL_CLASS || legacy ?
+				[]
+			:	[`${tab}\t\tset_planet_flag = painted_galaxy_changed_pc`]),
 			`${tab}\t}`,
 			`${tab}\tinit_effect = {`,
 			`${tab}\t\tgenerate_empire_home_planet = yes`,
@@ -233,16 +319,19 @@ export function has_home_planet(system: CustomSystem): boolean {
 }
 
 export function system_code(
-	system: CustomSystem,
+	design: CustomSystem,
 	resized_rings = false,
+	legacy = false,
 ): string {
+	const system = legacy ? design : game_layout(design);
+	const home = has_home_planet(system);
 	const lines = [
 		`${system.key} = {`,
 		`\tname = ${quote(system.name || system.key)}`,
 		`\tclass = ${quote(system.star_class)}`,
-		`\tflags = { stellar_forge_custom_system }`,
+		`\tflags = { ${home && !legacy ? 'empire_home_system ' : ''}stellar_forge_custom_system }`,
 	];
-	if (has_home_planet(system)) {
+	if (home) {
 		lines.push(
 			`\tinit_effect = {`,
 			`\t\tgenerate_home_system_resources = yes`,
@@ -267,12 +356,12 @@ export function system_code(
 			]
 		:	[]),
 		...star_lines(system, MAIN_STAR, '\t\t'),
-		...orbit_code(system, bodies, MAIN_STAR, '\t\t'),
+		...orbit_code(system, bodies, MAIN_STAR, '\t\t', legacy),
 		`\t}`,
 	);
 	if (star_orbit > 0) lines.push(`\tchange_orbit = ${-star_orbit}`);
 	lines.push(
-		...orbit_code(system, bodies, CENTER, '\t', {
+		...orbit_code(system, bodies, CENTER, '\t', legacy, {
 			orbit: 0,
 			angle: star_angle,
 		}),

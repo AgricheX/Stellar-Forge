@@ -37,6 +37,7 @@
 	import {
 		habitat_offset,
 		has_home_planet,
+		belt_as_rocks,
 		initializers_file,
 		make_system_key,
 		system_code,
@@ -44,10 +45,12 @@
 	import {
 		CENTER,
 		MAIN_STAR,
+		MAX_REACH,
 		center_of,
 		descendants,
 		polar,
 		relative_to,
+		system_reach,
 		to_polar,
 	} from '$lib/system/orbits';
 	import { import_initializers } from '$lib/system/import';
@@ -147,6 +150,7 @@
 	const current = $derived(
 		systems.find((system) => system.key === current_key) ?? systems[0],
 	);
+	const reach = $derived(current ? system_reach(current as CustomSystem) : 0);
 	const picks = $derived.by(() => {
 		const main = selected;
 		if (!main) return [];
@@ -2451,6 +2455,14 @@
 							label={t(star_info(current.star_class).name)}
 						/>
 					{/if}
+					{#if reach > MAX_REACH}
+						<p class="text-xs text-warning-500 leading-relaxed">
+							{t(
+								'This system reaches {reach} units from the center. Past {max}, the game writes a "too big" warning in its log and ships take much longer to cross it.',
+								{ reach, max: MAX_REACH },
+							)}
+						</p>
+					{/if}
 					<div class="flex gap-1.5">
 						<button
 							class="btn btn-sm preset-tonal grow text-xs"
@@ -2786,6 +2798,13 @@
 									onchange={schedule_commit}
 								/>
 							</label>
+							{#if belt_as_rocks(current as CustomSystem, belt)}
+								<p class="text-xs text-surface-500 leading-relaxed">
+									{t(
+										'The game only accepts asteroid belts around the center of the system. Around a loose star, the export makes a ring of real asteroids instead.',
+									)}
+								</p>
+							{/if}
 						</div>
 					</section>
 				{:else if selected_mega}
@@ -2913,7 +2932,7 @@
 									'Starts built and without an owner, with the specimen exhibition and the vivarium for space creatures. Whoever claims the system gets it and cannot build a second one.',
 								)}
 							{:else if mega.type === 'cosmogenesis_needle'}
-								{t('Starts built and without an owner.')}
+								{t('Scenery only.')}
 							{:else if mega.type === 'crisis_sphere_ruined' && stage === mega.type}
 								{t(
 									'Starts ruined and without an owner. In the game, only an empire at the last crisis level can rebuild it.',
@@ -2949,7 +2968,7 @@
 						{:else if mega.type === 'cosmogenesis_needle'}
 							<p class="text-xs text-warning-500 leading-relaxed">
 								{t(
-									'Endgame: in the game, the Needle turns into a ship as soon as it is built, and that is what leads to victory. Placed here, it may work only as scenery.',
+									'In the game, a finished Needle turns into a ship and needs an owner, so here it is only scenery: it shows the model, does nothing and does not lead to victory.',
 								)}
 							</p>
 						{/if}
