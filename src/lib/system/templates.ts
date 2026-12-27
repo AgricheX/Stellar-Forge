@@ -15,6 +15,7 @@ import {
 	megastructure_stages,
 	planet_info,
 } from './data';
+import { CENTER, center_of } from './orbits';
 import {
 	AUTHORITIES,
 	PRE_FTL_AGES,
@@ -41,6 +42,7 @@ export function make_body(partial: Partial<Body> = {}): Body {
 		size: 12,
 		ring: false,
 		home: false,
+		parent: '',
 		preftl: null,
 		moons: [],
 		...partial,
@@ -66,6 +68,8 @@ export function blank_system(name: string, key: string): CustomSystem {
 		name,
 		star_class: 'sc_g',
 		star_size: 30,
+		star_orbit: 0,
+		star_angle: 0,
 		belts: [],
 		megastructures: [],
 		bodies: [
@@ -94,7 +98,11 @@ export function home_system(name: string, key: string): CustomSystem {
 		name,
 		star_class: 'sc_g',
 		star_size: 30,
-		belts: [{ id: uid(), type: 'rocky_asteroid_belt', radius: 100 }],
+		star_orbit: 0,
+		star_angle: 0,
+		belts: [
+			{ id: uid(), type: 'rocky_asteroid_belt', radius: 100, parent: '' },
+		],
 		megastructures: [],
 		bodies: [
 			make_body({ class: 'pc_molten', orbit: 35, angle: 20, size: 7 }),
@@ -150,15 +158,14 @@ function random_megastructures(system: CustomSystem, rng: Rng) {
 	const quiet = system.bodies.filter(
 		(b) => !b.home && !b.preftl && !b.moons.some((m) => m.preftl),
 	);
+	const spots = system.bodies.map((b) => center_of(system, b.id));
 	const outer = Math.max(
 		60,
-		...system.bodies.map((b) => b.orbit),
+		...spots.map((s) => Math.hypot(s.x, s.y)),
 		...system.belts.map((b) => b.radius),
 	);
-	const spots = system.bodies.map((b) => ({
-		x: Math.cos((b.angle * Math.PI) / 180) * b.orbit,
-		y: Math.sin((b.angle * Math.PI) / 180) * b.orbit,
-	}));
+	const shared_center =
+		system.star_orbit === 0 && system.bodies.every((b) => b.parent === CENTER);
 	const free_spot = () => {
 		for (let i = 0; i < 60; i++) {
 			const orbit = Math.round(45 + rng() * (outer - 15));
@@ -175,6 +182,7 @@ function random_megastructures(system: CustomSystem, rng: Rng) {
 	for (let i = 0; i < count; i++) {
 		const options = MEGASTRUCTURE_TYPES.flatMap((info) => {
 			if (result.some((m) => m.type === info.id)) return [];
+			if (info.placement === 'ring' && !shared_center) return [];
 			if (
 				info.id.startsWith('dyson_') &&
 				result.some((m) => m.type.startsWith('dyson_'))
@@ -219,6 +227,7 @@ function random_megastructures(system: CustomSystem, rng: Rng) {
 			type: info.id,
 			...spot,
 			anchor: pick(anchors),
+			parent: '',
 			complete: !info.no_complete && stage === megastructure_final(info.id),
 			stage,
 			offset: null,
@@ -268,14 +277,16 @@ export function random_system(
 	const between = (min: number, max: number) => min + rng() * (max - min);
 	const angle = () => Math.round(between(0, 359));
 	const star = pick(STAR_CLASSES);
-	const star_size = Math.round(between(22, 40));
+	let star_size = Math.round(between(22, 40));
+	let star_orbit = 0;
+	let star_angle = 0;
 	const count = 2 + Math.floor(rng() * 7);
 	const companion_at = rng() < 0.25 ? Math.floor(rng() * count) : -1;
 	const swarm_at = rng() < 0.2 ? Math.floor(rng() * count) : -1;
 	const habitable = PLANET_CLASSES.filter((p) => p.group === 'habitable');
 	const special = PLANET_CLASSES.filter((p) => p.group === 'special');
 	const bodies: Editable<Body>[] = [];
-	const belts: CustomSystem['belts'][number][] = [];
+	const belts: Editable<CustomSystem['belts'][number]>[] = [];
 	let orbit = between(30, 45);
 
 	const make_moons = (planet_class: string, size: number) => {
@@ -301,7 +312,12 @@ export function random_system(
 		return moons;
 	};
 
-	const add_planet = (planet_class: string, at: number, turn: number) => {
+	const add_planet = (
+		planet_class: string,
+		at: number,
+		turn: number,
+		parent = CENTER,
+	) => {
 		const size = Math.max(
 			2,
 			Math.round(planet_info(planet_class).size * between(0.75, 1.25)),
@@ -312,6 +328,7 @@ export function random_system(
 				class: planet_class,
 				orbit: Math.round(at),
 				angle: turn,
+				parent,
 				size,
 				ring:
 					!asteroid && rng() < (planet_class === 'pc_gas_giant' ? 0.45 : 0.1),
@@ -370,9 +387,70 @@ export function random_system(
 				id: uid(),
 				type: pick(BELT_TYPES).id,
 				radius: Math.round(orbit - 5),
+				parent: '',
 			});
 			orbit += 18;
 		}
+	}
+
+	const companion = bodies.find((b) => b.kind === 'star');
+	const layout = rng();
+	if (companion && layout < 0.6) {
+		const inner = Math.max(
+			star_size,
+			...bodies.filter((b) => b !== companion).map((b) => b.orbit),
+			...belts.map((b) => b.radius),
+		);
+		const stars = [companion];
+		if (rng() < 0.4) {
+			const third = make_body({
+				kind: 'star',
+				class: pick(STAR_BODY_CLASSES).id,
+				size: Math.round(between(12, 20)),
+			});
+			stars.push(third);
+			bodies.push(third);
+		}
+		let widest = 0;
+		for (const sun of stars) {
+			const amount = 1 + Math.floor(rng() * 4);
+			let step = between(28, 36);
+			for (let n = 0; n < amount; n++) {
+				add_planet(
+					rng() < 0.12 ? pick(special).id
+					: step < 60 ?
+						pick(PLANET_CLASSES.filter((p) => p.group !== 'special')).id
+					:	pick(COLD_CLASSES),
+					step,
+					angle(),
+					sun.id,
+				);
+				widest = Math.max(widest, step);
+				step += between(18, 28);
+			}
+			if (rng() < 0.2) {
+				belts.push({
+					id: uid(),
+					type: pick(BELT_TYPES).id,
+					radius: Math.round(step),
+					parent: sun.id,
+				});
+				widest = Math.max(widest, step);
+			}
+		}
+		const start = angle();
+		stars.forEach((sun, n) => {
+			sun.orbit = Math.round(inner + widest + between(35, 60));
+			sun.angle = Math.round(start + n * between(120, 240)) % 360;
+		});
+	} else if (companion && layout < 0.8) {
+		star_size = Math.min(star_size, 24);
+		star_orbit = 15;
+		star_angle = angle();
+		for (const body of bodies) body.orbit += 15;
+		for (const belt of belts) belt.radius += 15;
+		companion.orbit = 15;
+		companion.angle = (star_angle + 180) % 360;
 	}
 
 	if (home) {
@@ -404,6 +482,8 @@ export function random_system(
 		name,
 		star_class: star.id,
 		star_size,
+		star_orbit,
+		star_angle,
 		bodies,
 		belts,
 		megastructures: [],
