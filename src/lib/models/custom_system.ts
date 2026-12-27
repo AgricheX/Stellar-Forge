@@ -1,15 +1,5 @@
 import { Schema } from 'effect';
 
-export const Moon = Schema.Struct({
-	id: Schema.String,
-	name: Schema.String,
-	class: Schema.String,
-	orbit: Schema.Number,
-	angle: Schema.Number,
-	size: Schema.Number,
-});
-export type Moon = typeof Moon.Type;
-
 export const PreFtl = Schema.Struct({
 	age: Schema.String,
 	hive: Schema.Boolean,
@@ -20,6 +10,17 @@ export const PreFtl = Schema.Struct({
 	species: Schema.String,
 });
 export type PreFtl = typeof PreFtl.Type;
+
+export const Moon = Schema.Struct({
+	id: Schema.String,
+	name: Schema.String,
+	class: Schema.String,
+	orbit: Schema.Number,
+	angle: Schema.Number,
+	size: Schema.Number,
+	preftl: Schema.optionalWith(Schema.NullOr(PreFtl), { default: () => null }),
+});
+export type Moon = typeof Moon.Type;
 
 export const Body = Schema.Struct({
 	id: Schema.String,

@@ -6,12 +6,11 @@ import type {
 } from '$lib/models/custom_system';
 import {
 	IDEAL_CLASS,
-	planet_info,
 	megastructure_final,
 	megastructure_info,
 	megastructure_stage,
 } from './data';
-import { pre_ftl_code } from './preftl';
+import { can_host_pre_ftl, pre_ftl_code } from './preftl';
 
 function quote(value: string): string {
 	return `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
@@ -43,6 +42,9 @@ function moon_code(
 		`${tab}\torbit_distance = ${round(moon.orbit - previous.orbit)}`,
 		`${tab}\torbit_angle = ${normalize_angle(moon.angle - previous.angle)}`,
 		`${tab}\thas_ring = no`,
+		...(moon.preftl && can_host_pre_ftl(moon.class) ?
+			pre_ftl_code(moon.preftl, `${tab}\t`)
+		:	[]),
 		`${tab}}`,
 	];
 	return lines.join('\n');
@@ -110,8 +112,7 @@ function body_code(
 		body.kind === 'planet' &&
 		!body.home &&
 		body.preftl &&
-		(body.class === IDEAL_CLASS ||
-			planet_info(body.class).group === 'habitable')
+		can_host_pre_ftl(body.class)
 	) {
 		lines.push(...pre_ftl_code(body.preftl, `${tab}\t`));
 	}
