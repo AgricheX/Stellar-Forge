@@ -543,8 +543,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 			{
 				title: ['Random', 'Aleatório'],
 				text: [
-					'R rerolls the whole system. Great to get ideas quickly.',
-					'R sorteia o sistema inteiro de novo. Ótimo pra ter ideias rápido.',
+					'R rerolls the whole system. It can bring companion stars, special worlds, rows of asteroids, living moons, pre-FTL civilizations and megastructures at any stage. A system with a home world always keeps one. Some of it needs a DLC, and the panel of the item tells you which one.',
+					'R sorteia o sistema inteiro de novo. Podem vir estrelas companheiras, mundos especiais, fileiras de asteroides, luas habitáveis, civilizações pré-FTL e megaestruturas em qualquer estágio. Um sistema com mundo natal sempre continua com um. Algumas coisas precisam de DLC, e o painel do item avisa qual.',
 				],
 			},
 			{
