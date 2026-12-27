@@ -713,13 +713,13 @@
 	const orbits = $derived.by(() => {
 		if (!current) return [];
 		const rows: Record<string, { x: number; y: number; r: number }> = {};
-		for (const body of current.bodies)
+		for (const body of current.bodies) {
+			if (body.kind === 'star') continue;
 			rows[`${body.parent} ${body.orbit}`] ??= {
 				...center_of(current, body.parent),
 				r: body.orbit,
 			};
-		if (current.star_orbit > 0)
-			rows[MAIN_STAR] = { x: 0, y: 0, r: current.star_orbit };
+		}
 		return Object.entries(rows).map(([key, orbit]) => ({ key, ...orbit }));
 	});
 
@@ -1487,9 +1487,14 @@
 			options.some((o) => o.id === item.parent) ? item.parent : CENTER,
 		),
 	)}
+	{@const only_stars = items.every(
+		(item) => 'kind' in item && item.kind === 'star',
+	)}
 	{#if items.length > 0}
 		<label class="flex flex-col gap-1">
-			<span class="label-text text-xs">{t('Orbits around')}</span>
+			<span class="label-text text-xs">
+				{only_stars ? t('Moves along with') : t('Orbits around')}
+			</span>
 			<select
 				class="select bg-surface-100-900 ring-surface-200-800 text-sm"
 				value={parents.size === 1 ? [...parents][0] : 'mixed'}
@@ -1499,7 +1504,11 @@
 					<option value="mixed" disabled>{t('Different places')}</option>
 				{/if}
 				{#each options as option (option.id)}
-					<option value={option.id}>{option.label}</option>
+					<option value={option.id}>
+						{only_stars && option.id === CENTER ?
+							t('Nothing, it is on its own')
+						:	option.label}
+					</option>
 				{/each}
 			</select>
 		</label>
@@ -2387,7 +2396,9 @@
 						{@render star_actions()}
 						<div class="grid grid-cols-2 gap-2">
 							<label class="flex flex-col gap-1">
-								<span class="label-text text-xs">{t('Orbit')}</span>
+								<span class="label-text text-xs">
+									{t('Distance from the center')}
+								</span>
 								<input
 									type="number"
 									min="0"
@@ -2473,7 +2484,9 @@
 						{@render orbit_parent()}
 						<div class="grid grid-cols-3 gap-2">
 							<label class="flex flex-col gap-1">
-								<span class="label-text text-xs">{t('Orbit')}</span>
+								<span class="label-text text-xs">
+									{body.kind === 'star' ? t('Distance') : t('Orbit')}
+								</span>
 								<input
 									type="number"
 									min="0"

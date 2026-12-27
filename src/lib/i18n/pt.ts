@@ -472,6 +472,10 @@ export const pt: Record<string, string> = {
 	'Design your own star systems': 'Monte seus próprios sistemas estelares',
 	'Center of the system': 'Centro do sistema',
 	'Orbits around': 'Orbita em volta de',
+	'Moves along with': 'Se move junto com',
+	'Nothing, it is on its own': 'Nada, ela é independente',
+	Distance: 'Distância',
+	'Distance from the center': 'Distância do centro',
 	'Different places': 'Lugares diferentes',
 	'Tie the center orbits to this star':
 		'Prender as órbitas do centro nesta estrela',
