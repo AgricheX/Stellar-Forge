@@ -926,6 +926,27 @@ export const pt: Record<string, string> = {
 	Stage: 'Estágio',
 	'Stage {n}': 'Estágio {n}',
 	'Stage {n} (construction site)': 'Estágio {n} (local de construção)',
+	'Grand Archive': 'Grande Arquivo',
+	'Shroud Seal': 'Selo da Mortalha',
+	'Synaptic Lathe': 'Torno Sináptico',
+	'Shattered Behemoth Egg': 'Ovo de Behemoth Quebrado',
+	'Aetherophasic Engine': 'Motor Etérico',
+	'Horizon Needle': 'Agulha do Horizonte',
+	'Small egg': 'Ovo pequeno',
+	'Large egg': 'Ovo grande',
+	'Ruins without repair': 'Ruínas sem conserto',
+	Endgame: 'Fim de jogo',
+	'The game has no way to repair it, so it stays in the system as scenery.':
+		'O jogo não tem como consertar, então ela fica no sistema como cenário.',
+	'Starts built and without an owner, with the specimen exhibition and the vivarium for space creatures. Whoever claims the system gets it and cannot build a second one.':
+		'Começa pronto e sem dono, com a exposição de espécimes e o viveiro das criaturas espaciais. Quem dominar o sistema fica com ele e não pode construir um segundo.',
+	'Starts built and without an owner.': 'Começa pronta e sem dono.',
+	'Starts ruined and without an owner. In the game, only an empire at the last crisis level can rebuild it.':
+		'Começa arruinado e sem dono. No jogo, só um império no último nível de crise consegue reconstruir.',
+	'Endgame: whoever finishes this engine in the game can destroy the galaxy and win. From the construction stages on, whoever claims the system may be able to finish it.':
+		'Fim de jogo: quem terminar esse motor no jogo pode destruir a galáxia e vencer. A partir dos estágios de construção, quem dominar o sistema talvez consiga terminar.',
+	'Endgame: in the game, the Needle turns into a ship as soon as it is built, and that is what leads to victory. Placed here, it may work only as scenery.':
+		'Fim de jogo: no jogo, a Agulha vira uma nave assim que fica pronta, e é isso que leva à vitória. Colocada aqui, ela pode funcionar só como cenário.',
 	Ruined: 'Arruinada',
 	Destroyed: 'Destruída',
 	Complete: 'Completa',

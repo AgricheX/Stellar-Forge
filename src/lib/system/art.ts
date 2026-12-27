@@ -79,6 +79,12 @@ const MEGASTRUCTURE_SCENES: Record<string, string> = {
 	orbital_ring_ruined: 'orbital_ring',
 	orbital_arc_furnace_destroyed: 'arc_crucible',
 	dyson_swarm_2: 'dyson_swarm',
+	grand_archive_0: 'grand_archive',
+	shroud_seal: 'vortex',
+	cosmogenesis_world_ruined: 'debris',
+	behemoth_egg_ruined: 'infested',
+	crisis_sphere_ruined: 'supernova',
+	cosmogenesis_needle: 'a_rift_in_space',
 };
 
 const AGE_SCENES = {

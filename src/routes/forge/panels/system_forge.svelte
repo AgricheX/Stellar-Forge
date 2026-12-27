@@ -16,6 +16,7 @@
 		MEGASTRUCTURE_TYPES,
 		megastructure_final,
 		megastructure_info,
+		surrounds_star,
 		megastructure_stage,
 		megastructure_stages,
 		PLANET_CLASSES,
@@ -427,7 +428,8 @@
 
 	function in_view({ x, y }: { x: number; y: number }) {
 		return (
-			Math.max(Math.abs(x - pan.x), Math.abs(y - pan.y)) < view_radius * 0.94
+			Math.abs(x - pan.x) < view_radius * 0.92 &&
+			Math.abs(y - pan.y) < view_radius * 0.8
 		);
 	}
 
@@ -443,6 +445,12 @@
 				const spot = center_of(system, b.id);
 				return Math.hypot(x - spot.x, y - spot.y) - body_radius(b.size);
 			}),
+			...system.megastructures
+				.filter((m) => !m.anchor)
+				.map((m) => {
+					const spot = mega_position(m);
+					return Math.hypot(x - spot.x, y - spot.y) - 10;
+				}),
 		);
 	}
 
@@ -675,7 +683,7 @@
 			id: uid(),
 			type,
 			orbit: Math.round(outer + 30),
-			angle: (current.megastructures.length * 37) % 360,
+			angle: free_angle(parent, Math.round(outer + 30)),
 			anchor: default_anchor(type),
 			parent: megastructure_info(type).placement === 'ring' ? CENTER : parent,
 			complete: false,
@@ -693,6 +701,8 @@
 
 	function stage_label(type: string, stage: string) {
 		const info = megastructure_info(type);
+		if (type === 'behemoth_egg_ruined')
+			return stage === type ? t('Small egg') : t('Large egg');
 		if (stage === type && !info.no_ruin)
 			return type.endsWith('_destroyed') ? t('Destroyed') : t('Ruined');
 		if (stage === megastructure_final(type)) return t('Complete');
@@ -1995,7 +2005,7 @@
 									pointer-events="none"
 								/>
 							{/each}
-						{:else if mega.type === 'dyson_sphere_ruined'}
+						{:else if surrounds_star(mega.type)}
 							{@const center =
 								dragging?.id === mega.id && drag_point ?
 									drag_point
@@ -2227,7 +2237,7 @@
 							</text>
 						{/if}
 					{/each}
-					{#each current.megastructures.filter((m) => m.type === 'dyson_sphere_ruined') as mega (mega.id)}
+					{#each current.megastructures.filter( (m) => surrounds_star(m.type), ) as mega (mega.id)}
 						{@const center =
 							dragging?.id === mega.id && drag_point ?
 								drag_point
@@ -2248,15 +2258,18 @@
 							width={half * 2}
 							height={half * 2}
 							pointer-events="none"
-							style:filter={mega_done(mega) ? 'none' : (
-								'saturate(0.55) brightness(0.72)'
-							)}
+							style:filter={(
+								mega_done(mega) ||
+								megastructure_info(mega.type).group === 'scenery'
+							) ?
+								'none'
+							:	'saturate(0.55) brightness(0.72)'}
 						/>
 					{/each}
 					{#each current.megastructures as mega, i (mega.id)}
 						{@const info = megastructure_info(mega.type)}
 						{@const active = is_picked(mega.id)}
-						{#if info.placement !== 'ring' && mega.type !== 'dyson_sphere_ruined'}
+						{#if info.placement !== 'ring' && !surrounds_star(mega.type)}
 							{@const position = icon_position(mega, i)}
 							{@const scale = Math.max(1, view_radius / 180)}
 							<g
@@ -2282,9 +2295,12 @@
 									width="20"
 									height="20"
 									pointer-events="none"
-									style:filter={mega_done(mega) ? 'none' : (
-										'saturate(0.55) brightness(0.72)'
-									)}
+									style:filter={(
+										mega_done(mega) ||
+										megastructure_info(mega.type).group === 'scenery'
+									) ?
+										'none'
+									:	'saturate(0.55) brightness(0.72)'}
 								/>
 								{#if active}
 									<circle
@@ -2791,6 +2807,16 @@
 										<option value={option.id}>{t(option.name)}</option>
 									{/each}
 								</optgroup>
+								<optgroup label={t('Ruins without repair')}>
+									{#each MEGASTRUCTURE_TYPES.filter((o) => o.group === 'scenery') as option (option.id)}
+										<option value={option.id}>{t(option.name)}</option>
+									{/each}
+								</optgroup>
+								<optgroup label={t('Endgame')}>
+									{#each MEGASTRUCTURE_TYPES.filter((o) => o.group === 'endgame') as option (option.id)}
+										<option value={option.id}>{t(option.name)}</option>
+									{/each}
+								</optgroup>
 							</select>
 						</label>
 						{#if info.placement !== 'ring'}
@@ -2862,7 +2888,21 @@
 							</label>
 						{/if}
 						<p class="text-xs text-surface-500 leading-relaxed">
-							{#if info.no_complete}
+							{#if info.group === 'scenery'}
+								{t(
+									'The game has no way to repair it, so it stays in the system as scenery.',
+								)}
+							{:else if mega.type === 'grand_archive_0'}
+								{t(
+									'Starts built and without an owner, with the specimen exhibition and the vivarium for space creatures. Whoever claims the system gets it and cannot build a second one.',
+								)}
+							{:else if mega.type === 'cosmogenesis_needle'}
+								{t('Starts built and without an owner.')}
+							{:else if mega.type === 'crisis_sphere_ruined' && stage === mega.type}
+								{t(
+									'Starts ruined and without an owner. In the game, only an empire at the last crisis level can rebuild it.',
+								)}
+							{:else if info.no_complete}
 								{t(
 									'An orbital ring works as a starbase around its planet and needs an owner, so it can only start ruined. One restoration in the game rebuilds it for whoever restores it.',
 								)}
@@ -2884,6 +2924,19 @@
 								)}
 							{/if}
 						</p>
+						{#if mega.type === 'crisis_sphere_ruined'}
+							<p class="text-xs text-warning-500 leading-relaxed">
+								{t(
+									'Endgame: whoever finishes this engine in the game can destroy the galaxy and win. From the construction stages on, whoever claims the system may be able to finish it.',
+								)}
+							</p>
+						{:else if mega.type === 'cosmogenesis_needle'}
+							<p class="text-xs text-warning-500 leading-relaxed">
+								{t(
+									'Endgame: in the game, the Needle turns into a ship as soon as it is built, and that is what leads to victory. Placed here, it may work only as scenery.',
+								)}
+							</p>
+						{/if}
 						{#if info.dlc}
 							<DlcWarning
 								dlc={info.dlc}
