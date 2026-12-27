@@ -529,8 +529,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 			{
 				title: ['Star', 'Estrela'],
 				text: [
-					'Pick the star class (from red dwarfs to black holes) and its size. Add companion stars for binary or trinary systems.',
-					'Escolha a classe da estrela (de anãs vermelhas a buracos negros) e o tamanho. Adicione estrelas companheiras pra sistemas binários ou trinários.',
+					'Pick the star class (from red dwarfs to black holes) and its size. Add companion stars for binary or trinary systems, each one with its own planets if you want.',
+					'Escolha a classe da estrela (de anãs vermelhas a buracos negros) e o tamanho. Adicione estrelas companheiras pra sistemas binários ou trinários, cada uma com os próprios planetas se quiser.',
 				],
 			},
 			{
@@ -550,8 +550,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 			{
 				title: ['Random', 'Aleatório'],
 				text: [
-					'R rerolls the whole system. It can bring companion stars, special worlds, rows of asteroids, living moons, pre-FTL civilizations and megastructures at any stage. A system with a home world always keeps one. Some of it needs a DLC, and the panel of the item tells you which one.',
-					'R sorteia o sistema inteiro de novo. Podem vir estrelas companheiras, mundos especiais, fileiras de asteroides, luas habitáveis, civilizações pré-FTL e megaestruturas em qualquer estágio. Um sistema com mundo natal sempre continua com um. Algumas coisas precisam de DLC, e o painel do item avisa qual.',
+					'R rerolls the whole system. It can bring companion stars with their own planets, special worlds, rows of asteroids, living moons, pre-FTL civilizations and megastructures at any stage. A system with a home world always keeps one. Some of it needs a DLC, and the panel of the item tells you which one.',
+					'R sorteia o sistema inteiro de novo. Podem vir estrelas companheiras com os próprios planetas, mundos especiais, fileiras de asteroides, luas habitáveis, civilizações pré-FTL e megaestruturas em qualquer estágio. Um sistema com mundo natal sempre continua com um. Algumas coisas precisam de DLC, e o painel do item avisa qual.',
 				],
 			},
 			{
@@ -561,6 +561,76 @@ export const FORUM_TOPICS: ForumTopic[] = [
 					'Selecione um item e aperte Duplicar ou Ctrl+D pra copiar. Veja mais no guia de sistemas grandes.',
 				],
 			},
+		],
+		link: {
+			label: ['Open System Forge', 'Abrir o System Forge'],
+			to: { kind: 'forge', panel: 'system' },
+		},
+	},
+	{
+		id: 'separate_orbits',
+		scene: 'kaleidoscopic_lights',
+		section: SYSTEMS,
+		title: [
+			'Binary and trinary systems with separate orbits',
+			'Sistemas binários e trinários com órbitas separadas',
+		],
+		intro: [
+			'Each star can have its own planets, far from the center, like the binary and trinary systems of the game.',
+			'Cada estrela pode ter os próprios planetas, longe do centro, como os sistemas binários e trinários do jogo.',
+		],
+		items: [
+			{
+				title: [
+					'Planets around another star',
+					'Planetas em volta de outra estrela',
+				],
+				text: [
+					'Add a companion star and keep it selected. New planets (P), belts (B) and free megastructures (M) now orbit it. Drag the star and everything around it moves along.',
+					'Adicione uma estrela companheira e deixe ela selecionada. Planetas (P), cinturões (B) e megaestruturas livres (M) novos passam a orbitar ela. Arraste a estrela e tudo em volta dela vai junto.',
+				],
+			},
+			{
+				title: ['Orbits around', 'Orbita em volta de'],
+				text: [
+					'Any item has this field in its panel: the center, the main star, a companion star or even another planet. The item stays where it is and only changes what it orbits. Select several with Ctrl+click to change them together.',
+					'Todo item tem esse campo no painel: o centro, a estrela principal, uma companheira ou até outro planeta. O item fica onde está e só muda o que ele orbita. Selecione vários com Ctrl+clique pra mudar todos juntos.',
+				],
+			},
+			{
+				title: [
+					'Main star out of the center',
+					'Estrela principal fora do centro',
+				],
+				text: [
+					'Drag the main star to leave the center empty. The orbits around the center stay there, so two stars can share planets that circle both. To take those orbits with the star, use Tie the center orbits to this star.',
+					'Arraste a estrela principal pra deixar o centro vazio. As órbitas do centro ficam lá, então duas estrelas podem dividir planetas que giram em volta das duas. Pra levar essas órbitas com a estrela, use Prender as órbitas do centro nesta estrela.',
+				],
+			},
+			{
+				title: ['Trinary systems', 'Sistemas trinários'],
+				text: [
+					'Add two companion stars and put each one where you want. Duplicating a star copies its planets too, which is a fast way to start the third one.',
+					'Adicione duas estrelas companheiras e coloque cada uma onde quiser. Duplicar uma estrela copia os planetas dela também, o que é um jeito rápido de começar a terceira.',
+				],
+			},
+			{
+				title: ['Removing a star', 'Apagar uma estrela'],
+				text: [
+					'Its planets are not deleted. They stay in place and orbit what the star was orbiting.',
+					'Os planetas dela não são apagados. Eles ficam no lugar e passam a orbitar o que a estrela orbitava.',
+				],
+			},
+		],
+		tips: [
+			[
+				'In the game, a planet that orbits another planet stays in the right place, but its orbit line is drawn around the star. For a real satellite, use a moon.',
+				'No jogo, um planeta que orbita outro planeta fica no lugar certo, mas a linha da órbita aparece em volta da estrela. Pra um satélite de verdade, use uma lua.',
+			],
+			[
+				'Ring worlds always circle the center of the system, because the game turns their sections toward it.',
+				'Mundos-anel sempre ficam em volta do centro do sistema, porque o jogo vira as seções deles pra lá.',
+			],
 		],
 		link: {
 			label: ['Open System Forge', 'Abrir o System Forge'],

@@ -32,6 +32,7 @@ export const Body = Schema.Struct({
 	size: Schema.Number,
 	ring: Schema.Boolean,
 	home: Schema.Boolean,
+	parent: Schema.optionalWith(Schema.String, { default: () => '' }),
 	preftl: Schema.optionalWith(Schema.NullOr(PreFtl), { default: () => null }),
 	moons: Schema.Array(Moon),
 });
@@ -41,6 +42,7 @@ export const Belt = Schema.Struct({
 	id: Schema.String,
 	type: Schema.String,
 	radius: Schema.Number,
+	parent: Schema.optionalWith(Schema.String, { default: () => '' }),
 });
 export type Belt = typeof Belt.Type;
 
@@ -50,6 +52,7 @@ export const Megastructure = Schema.Struct({
 	orbit: Schema.Number,
 	angle: Schema.Number,
 	anchor: Schema.String,
+	parent: Schema.optionalWith(Schema.String, { default: () => '' }),
 	complete: Schema.optionalWith(Schema.Boolean, { default: () => false }),
 	stage: Schema.optionalWith(Schema.String, { default: () => '' }),
 	offset: Schema.optionalWith(
@@ -66,6 +69,8 @@ export const CustomSystem = Schema.Struct({
 	name: Schema.String,
 	star_class: Schema.String,
 	star_size: Schema.Number,
+	star_orbit: Schema.optionalWith(Schema.Number, { default: () => 0 }),
+	star_angle: Schema.optionalWith(Schema.Number, { default: () => 0 }),
 	bodies: Schema.Array(Body),
 	belts: Schema.Array(Belt),
 	megastructures: Schema.optionalWith(Schema.Array(Megastructure), {

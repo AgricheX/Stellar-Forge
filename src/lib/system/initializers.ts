@@ -1,4 +1,5 @@
 import type {
+	Belt,
 	Body,
 	CustomSystem,
 	Megastructure,
@@ -10,6 +11,15 @@ import {
 	megastructure_info,
 	megastructure_stage,
 } from './data';
+import {
+	CENTER,
+	MAIN_STAR,
+	center_of,
+	polar,
+	relative_to,
+	star_host,
+	to_polar,
+} from './orbits';
 import { can_host_pre_ftl, pre_ftl_code } from './preftl';
 
 function quote(value: string): string {
@@ -23,6 +33,15 @@ function round(value: number): number {
 function normalize_angle(value: number): number {
 	const angle = round(value) % 360;
 	return angle < 0 ? angle + 360 : angle;
+}
+
+function precise(value: number): number {
+	return Math.round(value * 10) / 10;
+}
+
+function precise_angle(value: number): number {
+	const angle = precise(((value % 360) + 360) % 360);
+	return angle === 360 ? 0 : angle;
 }
 
 function sorted_moons(body: Body): Moon[] {
@@ -59,22 +78,85 @@ function anchored(system: CustomSystem, anchor: string): boolean {
 		(mega) =>
 			mega.anchor === anchor &&
 			megastructure_info(mega.type).placement !== 'ring' &&
-			!(mega.type === 'dyson_sphere_ruined' && anchor === 'star'),
+			!(
+				mega.type === 'dyson_sphere_ruined' &&
+				anchor === MAIN_STAR &&
+				system.star_orbit === 0
+			),
 	);
+}
+
+function belt_code(belt: Belt, tab: string): string {
+	return [
+		`${tab}asteroid_belt = {`,
+		`${tab}\ttype = ${belt.type}`,
+		`${tab}\tradius = ${round(belt.radius)}`,
+		`${tab}}`,
+	].join('\n');
+}
+
+function belt_host(system: CustomSystem, belt: Belt): string {
+	if (belt.parent === MAIN_STAR) return MAIN_STAR;
+	const host = system.bodies.find((body) => body.id === belt.parent);
+	return host?.kind === 'star' ? host.id : CENTER;
+}
+
+function orbit_code(
+	system: CustomSystem,
+	bodies: readonly Body[],
+	host: string,
+	tab: string,
+	start = { orbit: 0, angle: 0 },
+): string[] {
+	let previous = start;
+	const lines = system.belts
+		.filter((belt) => belt_host(system, belt) === host)
+		.toSorted((a, b) => a.radius - b.radius)
+		.map((belt) => belt_code(belt, tab));
+	const placed = bodies
+		.filter((body) => star_host(system, body) === host)
+		.map((body) => {
+			const spot =
+				body.parent === host ?
+					{ orbit: round(body.orbit), angle: round(body.angle) }
+				:	relative_to(system, host, center_of(system, body.id));
+			return {
+				...body,
+				orbit: precise(spot.orbit),
+				angle: precise_angle(spot.angle),
+			};
+		})
+		.toSorted((a, b) => a.orbit - b.orbit || a.angle - b.angle);
+	for (const body of placed) {
+		lines.push(
+			body_code(
+				body,
+				previous,
+				anchored(system, body.id) ? anchor_target(system, body.id) : null,
+				tab,
+				body.kind === 'star' ?
+					orbit_code(system, bodies, body.id, `${tab}\t`)
+				:	[],
+			),
+		);
+		previous = { orbit: body.orbit, angle: body.angle };
+	}
+	return lines;
 }
 
 function body_code(
 	body: Body,
 	previous: { orbit: number; angle: number },
 	target: string | null,
+	tab: string,
+	satellites: string[],
 ): string {
-	const tab = '\t';
 	const lines = [`${tab}planet = {`];
 	if (body.name) lines.push(`${tab}\tname = ${quote(body.name)}`);
 	lines.push(
 		`${tab}\tclass = ${body.class === IDEAL_CLASS ? IDEAL_CLASS : quote(body.class)}`,
-		`${tab}\torbit_distance = ${round(body.orbit - previous.orbit)}`,
-		`${tab}\torbit_angle = ${normalize_angle(body.angle - previous.angle)}`,
+		`${tab}\torbit_distance = ${precise(body.orbit - previous.orbit)}`,
+		`${tab}\torbit_angle = ${precise_angle(body.angle - previous.angle)}`,
 		`${tab}\tsize = ${round(body.size)}`,
 		`${tab}\thas_ring = ${body.ring ? 'yes' : 'no'}`,
 	);
@@ -121,7 +203,7 @@ function body_code(
 		lines.push(moon_code(moon, moon_previous, `${tab}\t`));
 		moon_previous = { orbit: moon.orbit, angle: moon.angle };
 	}
-	lines.push(`${tab}}`);
+	lines.push(...satellites, `${tab}}`);
 	return lines.join('\n');
 }
 
@@ -143,11 +225,14 @@ export function system_code(system: CustomSystem): string {
 			`\t}`,
 		);
 	}
+	const bodies = [...system.bodies, ...ring_bodies(system)];
+	const star_orbit = round(system.star_orbit);
+	const star_angle = star_orbit === 0 ? 1 : normalize_angle(system.star_angle);
 	lines.push(
 		`\tplanet = {`,
 		`\t\tclass = star`,
-		`\t\torbit_distance = 0`,
-		`\t\torbit_angle = 1`,
+		`\t\torbit_distance = ${star_orbit}`,
+		`\t\torbit_angle = ${star_angle}`,
 		`\t\tsize = ${round(system.star_size)}`,
 		`\t\thas_ring = no`,
 		...(anchored(system, 'star') ?
@@ -157,30 +242,16 @@ export function system_code(system: CustomSystem): string {
 				`\t\t}`,
 			]
 		:	[]),
+		...orbit_code(system, bodies, MAIN_STAR, '\t\t'),
 		`\t}`,
 	);
-	for (const belt of system.belts.toSorted((a, b) => a.radius - b.radius)) {
-		lines.push(
-			`\tasteroid_belt = {`,
-			`\t\ttype = ${belt.type}`,
-			`\t\tradius = ${round(belt.radius)}`,
-			`\t}`,
-		);
-	}
-	let previous = { orbit: 0, angle: 0 };
-	const all_bodies = [...system.bodies, ...ring_bodies(system)].toSorted(
-		(a, b) => a.orbit - b.orbit || a.angle - b.angle,
+	if (star_orbit > 0) lines.push(`\tchange_orbit = ${-star_orbit}`);
+	lines.push(
+		...orbit_code(system, bodies, CENTER, '\t', {
+			orbit: 0,
+			angle: star_angle,
+		}),
 	);
-	for (const body of all_bodies) {
-		lines.push(
-			body_code(
-				body,
-				previous,
-				anchored(system, body.id) ? anchor_target(system, body.id) : null,
-			),
-		);
-		previous = { orbit: body.orbit, angle: body.angle };
-	}
 	const megas = system.megastructures.flatMap((mega) =>
 		megastructure_code(system, mega),
 	);
@@ -217,6 +288,7 @@ function ring_bodies(system: CustomSystem): Body[] {
 				size: 10,
 				ring: false,
 				home: false,
+				parent: CENTER,
 				preftl: null,
 				moons: [],
 			})),
@@ -294,6 +366,12 @@ function host_flags(
 	return [];
 }
 
+function mega_spot(system: CustomSystem, mega: Megastructure) {
+	const center = center_of(system, mega.parent);
+	const step = polar(mega.orbit, mega.angle);
+	return to_polar(center.x + step.x, center.y + step.y);
+}
+
 function megastructure_code(
 	system: CustomSystem,
 	mega: Megastructure,
@@ -316,15 +394,23 @@ function megastructure_code(
 				`\t\tspawn_megastructure = { type = ${type} orbit_angle = ${normalize_angle(mega.angle + offset)} orbit_distance = ${round(mega.orbit)} }`,
 		);
 	}
-	if (mega.type === 'dyson_sphere_ruined' && mega.anchor === 'star')
+	if (
+		mega.type === 'dyson_sphere_ruined' &&
+		mega.anchor === MAIN_STAR &&
+		system.star_orbit === 0
+	)
 		return [`\t\tspawn_megastructure = { type = ${type} }`];
 	const has_anchor =
 		mega.anchor === 'star' ||
 		system.bodies.some((body) => body.id === mega.anchor);
 	if (!has_anchor) {
 		if (info.placement === 'planet') return [];
+		const at =
+			mega.parent === CENTER ?
+				{ orbit: round(mega.orbit), angle: round(mega.angle) }
+			:	mega_spot(system, mega);
 		return [
-			`\t\tspawn_megastructure = { type = ${type} orbit_angle = ${normalize_angle(mega.angle)} orbit_distance = ${round(mega.orbit)}${extra} }`,
+			`\t\tspawn_megastructure = { type = ${type} orbit_angle = ${precise_angle(at.angle)} orbit_distance = ${precise(at.orbit)}${extra} }`,
 			...flag,
 		];
 	}

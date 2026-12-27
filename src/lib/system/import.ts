@@ -1,6 +1,7 @@
 import type { Body, Belt, CustomSystem, Moon } from '$lib/models/custom_system';
 import { parse_entries, tokenize } from '$lib/parse_txt';
 import { make_body, make_moon, uid } from './templates';
+import { CENTER, MAIN_STAR } from './orbits';
 import { STAR_CLASSES } from './data';
 
 type Entries = ReturnType<typeof parse_entries>;
@@ -34,6 +35,14 @@ function clean_name(value: string): string {
 
 const STAR_BODIES = new Set(STAR_CLASSES.map((star) => star.body));
 
+function tenth(value: number): number {
+	return Math.round(value * 10) / 10;
+}
+
+function turn(value: number): number {
+	return tenth(((value % 360) + 360) % 360);
+}
+
 function parse_moons(entries: Entries): Moon[] {
 	const moons: Moon[] = [];
 	let orbit = 0;
@@ -63,52 +72,66 @@ function parse_moons(entries: Entries): Moon[] {
 function parse_system(key: string, entries: Entries): CustomSystem {
 	const bodies: Body[] = [];
 	const belts: Belt[] = [];
-	let orbit = 0;
-	let angle = 0;
 	let star_size = 30;
+	let star_orbit = 0;
+	let star_angle = 0;
 	let primary_found = false;
-	for (const [entry_key, value] of entries) {
-		if (entry_key === 'change_orbit') {
-			orbit += number_of(value);
-			continue;
-		}
-		if (entry_key === 'asteroid_belt' && typeof value !== 'string') {
-			belts.push({
-				id: uid(),
-				type: text_of(value, 'type') || 'rocky_asteroid_belt',
-				radius: Math.round(number_of(get(value, 'radius'), 80)),
-			});
-			continue;
-		}
-		if (entry_key !== 'planet' || typeof value === 'string') continue;
-		const body_class = text_of(value, 'class');
-		const count = Math.max(1, Math.round(number_of(get(value, 'count'), 1)));
-		for (let i = 0; i < count; i++) {
-			orbit += number_of(get(value, 'orbit_distance'), 0);
-			angle += number_of(get(value, 'orbit_angle'), 0);
-			if (body_class === 'star' && !primary_found && orbit === 0) {
-				primary_found = true;
-				star_size = number_of(get(value, 'size'), 30);
+
+	const parse_orbits = (list: Entries, parent: string) => {
+		let orbit = 0;
+		let angle = 0;
+		for (const [entry_key, value] of list) {
+			if (entry_key === 'change_orbit') {
+				orbit += number_of(value);
 				continue;
 			}
-			const is_star = body_class === 'star' || STAR_BODIES.has(body_class);
-			bodies.push(
-				make_body({
+			if (typeof value === 'string') continue;
+			if (entry_key === 'asteroid_belt') {
+				belts.push({
+					id: uid(),
+					type: text_of(value, 'type') || 'rocky_asteroid_belt',
+					radius: Math.round(number_of(get(value, 'radius'), 80)),
+					parent,
+				});
+				continue;
+			}
+			if (entry_key !== 'planet' && (entry_key !== 'moon' || parent === CENTER))
+				continue;
+			const body_class = text_of(value, 'class');
+			const count = Math.max(1, Math.round(number_of(get(value, 'count'), 1)));
+			for (let i = 0; i < count; i++) {
+				orbit += number_of(get(value, 'orbit_distance'), 0);
+				angle += number_of(get(value, 'orbit_angle'), 0);
+				if (body_class === 'star' && !primary_found && parent === CENTER) {
+					primary_found = true;
+					star_size = number_of(get(value, 'size'), 30);
+					star_orbit = Math.round(orbit);
+					star_angle = star_orbit === 0 ? 0 : turn(angle);
+					parse_orbits(value, MAIN_STAR);
+					continue;
+				}
+				const is_star = body_class === 'star' || STAR_BODIES.has(body_class);
+				const body = make_body({
 					kind: is_star ? 'star' : 'planet',
 					name: clean_name(text_of(value, 'name')),
 					class: body_class || 'pc_barren',
-					orbit: Math.round(orbit),
-					angle: Math.round(angle),
+					orbit: tenth(orbit),
+					angle: turn(angle),
+					parent,
 					size: Math.round(number_of(get(value, 'size'), is_star ? 20 : 12)),
 					ring: text_of(value, 'has_ring') === 'yes',
 					home:
 						text_of(value, 'starting_planet') === 'yes' ||
 						text_of(value, 'home_planet') === 'yes',
-					moons: parse_moons(value),
-				}),
-			);
+					moons: is_star ? [] : parse_moons(value),
+				});
+				bodies.push(body);
+				if (is_star) parse_orbits(value, body.id);
+			}
 		}
-	}
+	};
+	parse_orbits(entries, CENTER);
+
 	const star_class = text_of(entries, 'class');
 	return {
 		key,
@@ -116,6 +139,8 @@ function parse_system(key: string, entries: Entries): CustomSystem {
 		star_class:
 			STAR_CLASSES.some((star) => star.id === star_class) ? star_class : 'sc_g',
 		star_size: Math.round(star_size),
+		star_orbit,
+		star_angle,
 		bodies,
 		belts,
 		megastructures: [],

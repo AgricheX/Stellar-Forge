@@ -470,6 +470,15 @@ export const pt: Record<string, string> = {
 	'Templates are placed on the map with a transform box: move, resize and rotate them freely, then press Apply.':
 		'Os modelos entram no mapa com uma caixa de transformação: mova, redimensione e gire à vontade e depois clique em Aplicar.',
 	'Design your own star systems': 'Monte seus próprios sistemas estelares',
+	'Center of the system': 'Centro do sistema',
+	'Orbits around': 'Orbita em volta de',
+	'Different places': 'Lugares diferentes',
+	'Tie the center orbits to this star':
+		'Prender as órbitas do centro nesta estrela',
+	'Drag the star to take it out of the center. With it selected, new planets orbit it, and what is tied to it moves along.':
+		'Arraste a estrela pra tirar ela do centro. Com ela selecionada, planetas novos orbitam ela, e o que está preso nela se move junto.',
+	'With this star selected, new planets and belts orbit it. They move along when you drag it.':
+		'Com esta estrela selecionada, planetas e cinturões novos orbitam ela. Eles se movem junto quando você arrasta a estrela.',
 	'Design a star system': 'Montar um sistema estelar',
 	'Text & Emoji': 'Texto e Emoji',
 	'Text and emoji': 'Texto e emoji',

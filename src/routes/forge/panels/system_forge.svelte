@@ -40,6 +40,15 @@
 		make_system_key,
 		system_code,
 	} from '$lib/system/initializers';
+	import {
+		CENTER,
+		MAIN_STAR,
+		center_of,
+		descendants,
+		polar,
+		relative_to,
+		to_polar,
+	} from '$lib/system/orbits';
 	import { import_initializers } from '$lib/system/import';
 	import { can_host_pre_ftl } from '$lib/system/preftl';
 	import type { PreFtl } from '$lib/models/custom_system';
@@ -66,6 +75,8 @@
 		name: string;
 		star_class: string;
 		star_size: number;
+		star_orbit: number;
+		star_angle: number;
 		bodies: {
 			id: string;
 			kind: 'star' | 'planet';
@@ -76,6 +87,7 @@
 			size: number;
 			ring: boolean;
 			home: boolean;
+			parent: string;
 			preftl: PreFtl | null;
 			moons: {
 				id: string;
@@ -87,19 +99,20 @@
 				preftl: PreFtl | null;
 			}[];
 		}[];
-		belts: { id: string; type: string; radius: number }[];
+		belts: { id: string; type: string; radius: number; parent: string }[];
 		megastructures: {
 			id: string;
 			type: string;
 			orbit: number;
 			angle: number;
 			anchor: string;
+			parent: string;
 			complete: boolean;
 			stage: string;
 			offset: { orbit: number; angle: number } | null;
 		}[];
 	};
-	type Kind = 'body' | 'belt' | 'mega';
+	type Kind = 'body' | 'belt' | 'mega' | 'star';
 
 	const editor = get_editor();
 	const project = $derived(editor().project);
@@ -301,6 +314,14 @@
 			mega.id = uid();
 			if (body_index >= 0) mega.anchor = copy.bodies[body_index]?.id ?? '';
 		}
+		for (const item of [
+			...copy.bodies,
+			...copy.belts,
+			...copy.megastructures,
+		]) {
+			const host = current.bodies.findIndex((b) => b.id === item.parent);
+			if (host >= 0) item.parent = copy.bodies[host]?.id ?? CENTER;
+		}
 		systems.push(copy);
 		current_key = copy.key;
 		pan = { x: 0, y: 0 };
@@ -338,6 +359,8 @@
 		);
 		current.star_class = fresh.star_class;
 		current.star_size = fresh.star_size;
+		current.star_orbit = fresh.star_orbit;
+		current.star_angle = fresh.star_angle;
 		current.bodies = fresh.bodies;
 		current.belts = fresh.belts;
 		current.megastructures = fresh.megastructures;
@@ -362,24 +385,49 @@
 		flush(update_assignments(old_key, new_key));
 	}
 
+	function host_size(id: string) {
+		if (id === CENTER)
+			return current ? current.star_orbit + current.star_size : 0;
+		if (id === MAIN_STAR) return current?.star_size ?? 0;
+		return current?.bodies.find((b) => b.id === id)?.size ?? 0;
+	}
+
+	function outer_orbit(parent: string) {
+		if (!current) return 0;
+		return Math.max(
+			host_size(parent) + 10,
+			...current.bodies.filter((b) => b.parent === parent).map((b) => b.orbit),
+			...current.belts.filter((b) => b.parent === parent).map((b) => b.radius),
+		);
+	}
+
+	function parent_for_new() {
+		if (selected?.kind === 'star') return MAIN_STAR;
+		if (selected_body?.kind === 'star') return selected_body.id;
+		return (selected_body ?? selected_belt ?? selected_mega)?.parent ?? CENTER;
+	}
+
+	function belt_parent(id: string) {
+		if (id === CENTER || id === MAIN_STAR) return id;
+		const host = current?.bodies.find((b) => b.id === id);
+		return host?.kind === 'star' ? id : CENTER;
+	}
+
 	function add_body(kind: 'star' | 'planet') {
 		if (!current) return;
-		const outer = Math.max(
-			current.star_size + 10,
-			...current.bodies.map((b) => b.orbit),
-			...current.belts.map((b) => b.radius),
-		);
+		const parent = kind === 'star' ? CENTER : parent_for_new();
 		const body = make_body(
 			kind === 'star' ?
 				{
 					kind,
 					class: 'pc_m_star',
 					size: 14,
-					orbit: Math.round(outer + 30),
+					orbit: Math.round(outer_orbit(CENTER) + 100),
 					angle: 180,
 				}
 			:	{
-					orbit: Math.round(outer + 25),
+					parent,
+					orbit: Math.round(outer_orbit(parent) + (parent ? 15 : 25)),
 					angle: Math.round(Math.random() * 360),
 				},
 		);
@@ -390,9 +438,107 @@
 
 	function add_belt() {
 		if (!current) return;
-		const belt = { id: uid(), type: 'rocky_asteroid_belt', radius: 90 };
+		const parent = belt_parent(parent_for_new());
+		const belt = {
+			id: uid(),
+			type: 'rocky_asteroid_belt',
+			radius: parent ? Math.round(outer_orbit(parent) + 15) : 90,
+			parent,
+		};
 		current.belts.push(belt);
 		selected = { kind: 'belt', id: belt.id };
+		schedule_commit();
+	}
+
+	function body_label(body: Draft['bodies'][number]) {
+		return (
+			body.name ||
+			(body.home ? t('Home world') : t(planet_info(body.class).name))
+		);
+	}
+
+	function parent_options(ids: string[]) {
+		if (!current) return [];
+		const { bodies, belts } = current;
+		const only_stars = belts.some((b) => ids.includes(b.id));
+		const blocked = [
+			...ids,
+			...ids.flatMap((id) => [...descendants(bodies, id)]),
+		];
+		const names = bodies.map(body_label);
+		return [
+			{ id: CENTER, label: t('Center of the system') },
+			{ id: MAIN_STAR, label: t('Main star') },
+			...bodies
+				.map((b, i) => {
+					const repeated = names.filter((name) => name === names[i]).length > 1;
+					return {
+						id: b.id,
+						star: b.kind === 'star',
+						label:
+							repeated ?
+								`${names[i]} ${names.slice(0, i + 1).filter((name) => name === names[i]).length}`
+							:	names[i]!,
+					};
+				})
+				.filter((b) => !blocked.includes(b.id) && (b.star || !only_stars))
+				.toSorted((a, b) => Number(b.star) - Number(a.star)),
+		];
+	}
+
+	function orbiting_items() {
+		if (!current) return [];
+		return [
+			...current.bodies,
+			...current.belts,
+			...current.megastructures.filter(
+				(m) => !m.anchor && megastructure_info(m.type).placement !== 'ring',
+			),
+		].filter((item) => is_picked(item.id));
+	}
+
+	function set_parent(
+		item:
+			| Draft['bodies'][number]
+			| Draft['belts'][number]
+			| Draft['megastructures'][number],
+		parent: string,
+	) {
+		if (!current || item.parent === parent) return;
+		if ('orbit' in item) {
+			const center = center_of(current, item.parent);
+			const step = polar(item.orbit, item.angle);
+			const spot = relative_to(current, parent, {
+				x: center.x + step.x,
+				y: center.y + step.y,
+			});
+			item.orbit = Math.round(spot.orbit);
+			item.angle = Math.round(spot.angle) % 360;
+		}
+		item.parent = parent;
+	}
+
+	function set_parents(parent: string) {
+		for (const item of orbiting_items()) set_parent(item, parent);
+		schedule_commit();
+	}
+
+	function take_center() {
+		if (!current) return;
+		const items = [
+			...current.bodies.filter((b) => b.kind === 'planet'),
+			...current.belts,
+			...current.megastructures,
+		];
+		for (const item of items) {
+			if (item.parent !== CENTER) continue;
+			if (
+				'anchor' in item &&
+				(item.anchor || megastructure_info(item.type).placement === 'ring')
+			)
+				continue;
+			item.parent = MAIN_STAR;
+		}
 		schedule_commit();
 	}
 
@@ -421,8 +567,7 @@
 				)
 				.map((b) => ({
 					id: b.id,
-					label:
-						b.name || (b.home ? t('Home world') : t(planet_info(b.class).name)),
+					label: body_label(b),
 					class: b.class,
 				}));
 		}
@@ -430,8 +575,7 @@
 			{ id: 'star', label: t('Main star'), class: current.star_class },
 			...current.bodies.map((b) => ({
 				id: b.id,
-				label:
-					b.name || (b.home ? t('Home world') : t(planet_info(b.class).name)),
+				label: body_label(b),
 				class: b.class,
 			})),
 		];
@@ -450,11 +594,8 @@
 
 	function add_megastructure() {
 		if (!current) return;
-		const outer = Math.max(
-			current.star_size + 10,
-			...current.bodies.map((b) => b.orbit),
-			...current.belts.map((b) => b.radius),
-		);
+		const parent = parent_for_new();
+		const outer = outer_orbit(parent);
 		const type =
 			MEGASTRUCTURE_TYPES.find(
 				(info) => !current?.megastructures.some((m) => m.type === info.id),
@@ -465,6 +606,7 @@
 			orbit: Math.round(outer + 30),
 			angle: (current.megastructures.length * 37) % 360,
 			anchor: default_anchor(type),
+			parent: megastructure_info(type).placement === 'ring' ? CENTER : parent,
 			complete: false,
 			stage: '',
 			offset: null,
@@ -505,9 +647,12 @@
 		mega.complete = false;
 		const info = megastructure_info(type);
 		const valid = mega_anchors(type).some((a) => a.id === mega.anchor);
-		if (info.placement === 'ring') mega.anchor = '';
-		else if (info.placement !== 'free' && !valid)
-			mega.anchor = default_anchor(type);
+		if (info.placement === 'ring') {
+			mega.anchor = '';
+			mega.parent = CENTER;
+		}
+		if (info.placement === 'ring') return schedule_commit();
+		if (info.placement !== 'free' && !valid) mega.anchor = default_anchor(type);
 		else if (info.placement === 'free' && mega.anchor && !valid)
 			mega.anchor = '';
 		schedule_commit();
@@ -515,10 +660,16 @@
 
 	function mega_position(mega: Draft['megastructures'][number]) {
 		if (!current) return { x: 0, y: 0 };
-		if (mega.anchor === 'star') return { x: 0, y: 0 };
-		const body = current.bodies.find((b) => b.id === mega.anchor);
-		if (body) return polar(body.orbit, body.angle);
-		return polar(mega.orbit, mega.angle);
+		if (mega.anchor) return center_of(current, mega.anchor);
+		const center = center_of(current, mega.parent);
+		const step = polar(mega.orbit, mega.angle);
+		return { x: center.x + step.x, y: center.y + step.y };
+	}
+
+	function mega_orbit_key(mega: Draft['megastructures'][number]) {
+		if (mega.anchor === MAIN_STAR) return MAIN_STAR;
+		const host = current?.bodies.find((b) => b.id === mega.anchor) ?? mega;
+		return `${host.parent} ${host.orbit}`;
 	}
 
 	const items = $derived.by(() => {
@@ -529,22 +680,19 @@
 				kind: 'body' as Kind,
 				id: b.id,
 				type: `${b.kind} ${b.class}`,
-				orbit: b.orbit,
+				orbit: `${b.parent} ${b.orbit}`,
 			})),
 			...belts.map((b) => ({
 				kind: 'belt' as Kind,
 				id: b.id,
 				type: b.type,
-				orbit: b.radius,
+				orbit: `${b.parent} ${b.radius}`,
 			})),
 			...megastructures.map((m) => ({
 				kind: 'mega' as Kind,
 				id: m.id,
 				type: m.type,
-				orbit:
-					m.anchor === 'star' ?
-						0
-					:	(bodies.find((b) => b.id === m.anchor)?.orbit ?? m.orbit),
+				orbit: mega_orbit_key(m),
 			})),
 		];
 	});
@@ -560,13 +708,42 @@
 		group = similar_items(key).map(({ kind, id }) => ({ kind, id }));
 	}
 
-	const orbits = $derived([...new Set(current?.bodies.map((b) => b.orbit))]);
+	const orbits = $derived.by(() => {
+		if (!current) return [];
+		const rows: Record<string, { x: number; y: number; r: number }> = {};
+		for (const body of current.bodies)
+			rows[`${body.parent} ${body.orbit}`] ??= {
+				...center_of(current, body.parent),
+				r: body.orbit,
+			};
+		if (current.star_orbit > 0)
+			rows[MAIN_STAR] = { x: 0, y: 0, r: current.star_orbit };
+		return Object.entries(rows).map(([key, orbit]) => ({ key, ...orbit }));
+	});
+
+	const body_tree = $derived.by(() => {
+		const list = current?.bodies ?? [];
+		const known = new Set([MAIN_STAR, ...list.map((b) => b.id)]);
+		const rows: { body: Draft['bodies'][number]; depth: number }[] = [];
+		const add = (parent: string, depth: number) => {
+			for (const body of list
+				.filter((b) => (known.has(b.parent) ? b.parent : CENTER) === parent)
+				.toSorted((a, b) => a.orbit - b.orbit)) {
+				if (rows.some((row) => row.body.id === body.id)) continue;
+				rows.push({ body, depth });
+				add(body.id, depth + 1);
+			}
+		};
+		add(MAIN_STAR, 0);
+		add(CENTER, 0);
+		return rows;
+	});
 
 	const quiet_labels = $derived.by(() => {
 		const rows: Record<string, string[]> = {};
 		for (const body of current?.bodies ?? []) {
 			if (body.name || body.home) continue;
-			(rows[`${body.orbit} ${body.class}`] ??= []).push(body.id);
+			(rows[`${body.parent} ${body.orbit} ${body.class}`] ??= []).push(body.id);
 		}
 		return new Set(
 			Object.values(rows).flatMap((ids) =>
@@ -597,7 +774,21 @@
 
 	function remove_selected() {
 		if (!current) return;
-		const ids = picks.map((item) => item.id);
+		const ids = picks
+			.filter((item) => item.kind !== 'star')
+			.map((item) => item.id);
+		if (ids.length === 0) return;
+		for (const item of [
+			...current.bodies,
+			...current.belts,
+			...current.megastructures,
+		]) {
+			if (ids.includes(item.id)) continue;
+			let parent = item.parent;
+			while (ids.includes(parent))
+				parent = current.bodies.find((b) => b.id === parent)?.parent ?? CENTER;
+			set_parent(item, 'radius' in item ? belt_parent(parent) : parent);
+		}
 		current.bodies = current.bodies.filter((b) => !ids.includes(b.id));
 		current.belts = current.belts.filter((b) => !ids.includes(b.id));
 		current.megastructures = current.megastructures.filter(
@@ -618,18 +809,38 @@
 		return `${base} ${number}`;
 	}
 
-	function free_spot(items: { orbit: number; angle: number; r: number }[]) {
+	function family_radius(id: string) {
+		if (!current) return 0;
+		const system = current;
+		const middle = center_of(system, id);
+		const reach = (spot: { x: number; y: number }, r: number) =>
+			Math.hypot(spot.x - middle.x, spot.y - middle.y) + r;
+		const family = [id, ...descendants(system.bodies, id)];
+		return Math.max(
+			...system.bodies
+				.filter((b) => family.includes(b.id))
+				.map((b) => reach(center_of(system, b.id), body_radius(b.size))),
+			...system.belts
+				.filter((b) => family.includes(b.parent))
+				.map((b) => reach(center_of(system, b.parent), b.radius + 5)),
+		);
+	}
+
+	function free_spot(
+		items: { orbit: number; angle: number; r: number; parent: string }[],
+	) {
 		if (!current || items.length === 0) return { orbit: 0, angle: 0 };
+		const system = current;
 		const taken = [
 			...current.bodies.map((b) => ({
-				...polar(b.orbit, b.angle),
+				...center_of(system, b.id),
 				r: body_radius(b.size),
 			})),
 			...current.megastructures
 				.filter(
 					(m) => !m.anchor && megastructure_info(m.type).placement !== 'ring',
 				)
-				.map((m) => ({ ...polar(m.orbit, m.angle), r: 9 })),
+				.map((m) => ({ ...mega_position(m), r: 9 })),
 		];
 		const step = Math.max(
 			2,
@@ -643,7 +854,9 @@
 		for (let orbit = 0; ; orbit += 15) {
 			for (let angle = orbit ? 0 : step; angle < 360; angle += step) {
 				const fits = items.every((item) => {
-					const spot = polar(item.orbit + orbit, item.angle + angle);
+					const step = polar(item.orbit + orbit, item.angle + angle);
+					const center = center_of(system, item.parent);
+					const spot = { x: center.x + step.x, y: center.y + step.y };
 					return taken.every(
 						(other) =>
 							Math.hypot(spot.x - other.x, spot.y - other.y) >=
@@ -658,20 +871,43 @@
 	function duplicate_selected() {
 		if (!current || picks.length === 0) return;
 		const ids = picks.map((item) => item.id);
+		for (const id of [...ids]) {
+			if (!current.bodies.some((b) => b.id === id)) continue;
+			const family = [id, ...descendants(current.bodies, id)];
+			ids.push(
+				...family,
+				...current.belts
+					.filter((b) => family.includes(b.parent))
+					.map((b) => b.id),
+			);
+		}
 		const bodies = current.bodies.filter((b) => ids.includes(b.id));
 		const belts = current.belts.filter((b) => ids.includes(b.id));
 		const megas = current.megastructures.filter((m) => ids.includes(m.id));
+		if (bodies.length + belts.length + megas.length === 0) return;
+		const follows = (item: { parent: string }) => ids.includes(item.parent);
 		const shift = free_spot([
-			...bodies.map((b) => ({
-				orbit: b.orbit,
-				angle: b.angle,
-				r: body_radius(b.size),
-			})),
+			...bodies
+				.filter((b) => !follows(b))
+				.map((b) => ({
+					parent: b.parent,
+					orbit: b.orbit,
+					angle: b.angle,
+					r: family_radius(b.id),
+				})),
 			...megas
 				.filter(
-					(m) => !m.anchor && megastructure_info(m.type).placement !== 'ring',
+					(m) =>
+						!m.anchor &&
+						!follows(m) &&
+						megastructure_info(m.type).placement !== 'ring',
 				)
-				.map((m) => ({ orbit: m.orbit, angle: m.angle, r: 9 })),
+				.map((m) => ({
+					parent: m.parent,
+					orbit: m.orbit,
+					angle: m.angle,
+					r: 9,
+				})),
 		]);
 		const copies: typeof picks = [];
 		const new_ids: Record<string, string> = {};
@@ -680,25 +916,38 @@
 			copy.id = uid();
 			copy.name = next_name(copy.name);
 			copy.home = false;
-			copy.orbit += shift.orbit;
-			copy.angle = (copy.angle + shift.angle) % 360;
+			if (!follows(body)) {
+				copy.orbit += shift.orbit;
+				copy.angle = (copy.angle + shift.angle) % 360;
+			}
 			for (const moon of copy.moons) moon.id = uid();
 			new_ids[body.id] = copy.id;
 			current.bodies.push(copy);
-			copies.push({ kind: 'body', id: copy.id });
+			if (!follows(body)) copies.push({ kind: 'body', id: copy.id });
+		}
+		for (const id of Object.values(new_ids)) {
+			const copy = current.bodies.find((b) => b.id === id);
+			if (copy) copy.parent = new_ids[copy.parent] ?? copy.parent;
 		}
 		for (const belt of belts) {
-			let radius = belt.radius + 15;
-			while (current.belts.some((b) => Math.abs(b.radius - radius) < 10))
+			const parent = new_ids[belt.parent] ?? belt.parent;
+			let radius = belt.radius + (follows(belt) ? 0 : 15);
+			while (
+				current.belts.some(
+					(b) => b.parent === parent && Math.abs(b.radius - radius) < 10,
+				)
+			)
 				radius += 5;
-			const copy = { ...$state.snapshot(belt), id: uid(), radius };
+			const copy = { ...$state.snapshot(belt), id: uid(), radius, parent };
 			current.belts.push(copy);
-			copies.push({ kind: 'belt', id: copy.id });
+			if (!follows(belt)) copies.push({ kind: 'belt', id: copy.id });
 		}
 		for (const mega of megas) {
 			const copy = $state.snapshot(mega) as Draft['megastructures'][number];
 			copy.id = uid();
 			if (megastructure_info(mega.type).placement === 'ring') copy.orbit += 30;
+			else if (follows(mega) && !mega.anchor)
+				copy.parent = new_ids[mega.parent] ?? mega.parent;
 			else if (!mega.anchor) {
 				copy.orbit += shift.orbit;
 				copy.angle = (copy.angle + shift.angle) % 360;
@@ -730,11 +979,16 @@
 		if (!current || picks.length < 2) return;
 		for (const { id } of picks) {
 			if (id === lead) continue;
+			if (id === MAIN_STAR) {
+				current.star_orbit = Math.max(0, current.star_orbit + orbit);
+				current.star_angle = (((current.star_angle + angle) % 360) + 360) % 360;
+				continue;
+			}
 			const item =
 				current.bodies.find((b) => b.id === id) ??
 				current.megastructures.find((m) => m.id === id && !m.anchor);
 			if (item) {
-				item.orbit = Math.max(5, item.orbit + orbit);
+				item.orbit = Math.max(0, item.orbit + orbit);
 				item.angle = (((item.angle + angle) % 360) + 360) % 360;
 			}
 			const belt = current.belts.find((b) => b.id === id);
@@ -754,11 +1008,6 @@
 		schedule_commit();
 	}
 
-	function to_polar(x: number, y: number) {
-		const angle = (Math.atan2(y, x) * 180) / Math.PI;
-		return { orbit: Math.hypot(x, y), angle: angle < 0 ? angle + 360 : angle };
-	}
-
 	function pointer_position(e: MouseEvent) {
 		return screen_to_map(e.clientX, e.clientY);
 	}
@@ -776,9 +1025,10 @@
 
 	function anchor_circle(anchor: string) {
 		const body = current?.bodies.find((b) => b.id === anchor);
+		if (!current) return { x: 0, y: 0, r: 0 };
 		if (body)
-			return { ...polar(body.orbit, body.angle), r: body_radius(body.size) };
-		return { x: 0, y: 0, r: (current?.star_size ?? 0) * 0.42 };
+			return { ...center_of(current, body.id), r: body_radius(body.size) };
+		return { ...center_of(current, MAIN_STAR), r: current.star_size * 0.42 };
 	}
 
 	function around(
@@ -891,13 +1141,33 @@
 			return;
 		drag_start = null;
 		const point = pointer_position(e);
-		const { orbit, angle } = to_polar(point.x, point.y);
+		const moving =
+			dragging.kind === 'star' ?
+				undefined
+			:	[...current.bodies, ...current.belts, ...current.megastructures].find(
+					(item) => item.id === dragging?.id,
+				);
+		const { orbit, angle } = relative_to(
+			current,
+			moving?.parent ?? CENTER,
+			point,
+		);
 		const snap = e.shiftKey ? 5 : 1;
-		if (dragging.kind === 'body') {
+		if (dragging.kind === 'star') {
+			const before = { orbit: current.star_orbit, angle: current.star_angle };
+			current.star_orbit = orbit < 4 ? 0 : Math.round(orbit / snap) * snap;
+			current.star_angle =
+				Math.round(angle / (e.shiftKey ? 15 : 1)) * (e.shiftKey ? 15 : 1);
+			move_group(
+				MAIN_STAR,
+				current.star_orbit - before.orbit,
+				current.star_angle - before.angle,
+			);
+		} else if (dragging.kind === 'body') {
 			const body = current.bodies.find((b) => b.id === dragging?.id);
 			if (!body) return;
 			const before = { orbit: body.orbit, angle: body.angle };
-			body.orbit = Math.max(5, Math.round(orbit / snap) * snap);
+			body.orbit = Math.round(orbit / snap) * snap;
 			body.angle =
 				Math.round(angle / (e.shiftKey ? 15 : 1)) * (e.shiftKey ? 15 : 1);
 			move_group(body.id, body.orbit - before.orbit, body.angle - before.angle);
@@ -914,7 +1184,7 @@
 				return;
 			}
 			const before = { orbit: mega.orbit, angle: mega.angle };
-			mega.orbit = Math.max(10, Math.round(orbit / snap) * snap);
+			mega.orbit = Math.round(orbit / snap) * snap;
 			mega.angle =
 				Math.round(angle / (e.shiftKey ? 15 : 1)) * (e.shiftKey ? 15 : 1);
 			move_group(mega.id, mega.orbit - before.orbit, mega.angle - before.angle);
@@ -928,12 +1198,13 @@
 	}
 
 	function drop_mega(point: { x: number; y: number }, snap: boolean) {
-		const mega = current?.megastructures.find((m) => m.id === dragging?.id);
+		if (!current) return;
+		const mega = current.megastructures.find((m) => m.id === dragging?.id);
 		if (!mega) return;
 		mega.anchor = drop_anchor(mega, point);
 		if (!mega.anchor) {
-			const { orbit, angle } = to_polar(point.x, point.y);
-			mega.orbit = Math.max(10, Math.round(orbit));
+			const { orbit, angle } = relative_to(current, mega.parent, point);
+			mega.orbit = Math.round(orbit);
 			mega.angle = Math.round(angle) % 360;
 		} else if (is_finished_habitat(mega))
 			mega.offset = around(mega.anchor, point, snap);
@@ -953,19 +1224,25 @@
 		drag_point = null;
 	}
 
-	function polar(orbit: number, angle: number) {
-		const radians = (angle * Math.PI) / 180;
-		return { x: Math.cos(radians) * orbit, y: Math.sin(radians) * orbit };
-	}
-
-	const view_radius = $derived(
-		Math.max(
+	const system_radius = $derived.by(() => {
+		if (!current) return 120;
+		const system = current;
+		const far = (id: string) => {
+			const { x, y } = center_of(system, id);
+			return Math.hypot(x, y);
+		};
+		return Math.max(
 			120,
-			...(current?.bodies.map((b) => b.orbit + b.size / 2 + 20) ?? []),
-			...(current?.belts.map((b) => b.radius + 20) ?? []),
-			...(current?.megastructures.map((m) => m.orbit + 20) ?? []),
-		) / view_zoom,
-	);
+			system.star_orbit + system.star_size / 2 + 20,
+			...system.bodies.map((b) => far(b.id) + b.size / 2 + 20),
+			...system.belts.map((b) => far(b.parent) + b.radius + 20),
+			...system.megastructures.map((m) =>
+				m.anchor ? 0 : far(m.parent) + m.orbit + 20,
+			),
+		);
+	});
+
+	const view_radius = $derived(system_radius / view_zoom);
 
 	const touch_radius = $derived(coarse ? view_radius * 0.08 : 0);
 
@@ -977,7 +1254,8 @@
 		body: Draft['bodies'][number],
 		moon: Draft['bodies'][number]['moons'][number],
 	) {
-		const center = polar(body.orbit, body.angle);
+		if (!current) return { x: 0, y: 0 };
+		const center = center_of(current, body.id);
 		const offset = polar(body_radius(body.size) + moon.orbit * 0.9, moon.angle);
 		return { x: center.x + offset.x, y: center.y + offset.y };
 	}
@@ -1197,6 +1475,33 @@
 			<Icons.Trash class="size-3.5 shrink-0" />
 		</button>
 	</div>
+{/snippet}
+
+{#snippet orbit_parent()}
+	{@const items = orbiting_items()}
+	{@const options = parent_options(items.map((item) => item.id))}
+	{@const parents = new Set(
+		items.map((item) =>
+			options.some((o) => o.id === item.parent) ? item.parent : CENTER,
+		),
+	)}
+	{#if items.length > 0}
+		<label class="flex flex-col gap-1">
+			<span class="label-text text-xs">{t('Orbits around')}</span>
+			<select
+				class="select bg-surface-100-900 ring-surface-200-800 text-sm"
+				value={parents.size === 1 ? [...parents][0] : 'mixed'}
+				onchange={(e) => set_parents(e.currentTarget.value)}
+			>
+				{#if parents.size > 1}
+					<option value="mixed" disabled>{t('Different places')}</option>
+				{/if}
+				{#each options as option (option.id)}
+					<option value={option.id}>{option.label}</option>
+				{/each}
+			</select>
+		</label>
+	{/if}
 {/snippet}
 
 {#snippet select_actions()}
@@ -1440,6 +1745,8 @@
 				<p class="md:hidden px-3 pt-2 text-xs text-surface-500">
 					{t('Drag things to move them. Two fingers move and zoom the view.')}
 				</p>
+				{@const main = center_of(current, MAIN_STAR)}
+				{@const star_active = is_picked(MAIN_STAR)}
 				{@const star = star_info(current.star_class)}
 				{@const star_half =
 					current.star_size * 0.42 * star_scale(current.star_class)}
@@ -1493,7 +1800,10 @@
 						{@const type =
 							BELT_TYPES.find((b) => b.id === belt.type) ?? BELT_TYPES[0]}
 						{@const active = is_picked(belt.id)}
+						{@const center = center_of(current, belt.parent)}
 						<circle
+							cx={center.x}
+							cy={center.y}
 							r={belt.radius}
 							fill="none"
 							stroke={type.color}
@@ -1516,12 +1826,15 @@
 								y={-rock.size / 2}
 								width={rock.size}
 								height={rock.size}
-								transform="translate({rock.x} {rock.y}) rotate({rock.turn})"
+								transform="translate({center.x + rock.x} {center.y +
+									rock.y}) rotate({rock.turn})"
 								pointer-events="none"
 							/>
 						{/each}
 						{#if active}
 							<circle
+								cx={center.x}
+								cy={center.y}
 								r={belt.radius}
 								fill="none"
 								stroke="#e5322d"
@@ -1594,30 +1907,67 @@
 							/>
 						{/if}
 					{/each}
-					{#each orbits as orbit (orbit)}
+					{#each orbits as orbit (orbit.key)}
 						<circle
-							r={orbit}
+							cx={orbit.x}
+							cy={orbit.y}
+							r={orbit.r}
 							fill="none"
 							stroke="rgba(255,255,255,0.12)"
 							stroke-width="0.5"
 							pointer-events="none"
 						/>
 					{/each}
+					{#if current.star_orbit > 0}
+						<path
+							d="M -3 0 H 3 M 0 -3 V 3"
+							stroke="rgba(255,255,255,0.35)"
+							stroke-width="0.6"
+							pointer-events="none"
+						/>
+					{/if}
 					<circle
+						cx={main.x}
+						cy={main.y}
 						r={current.star_size * 1.8}
 						fill="url(#sf-star-glow)"
 						pointer-events="none"
 					/>
 					<image
 						href={asset(`/art/sprites/${star_sprite(current.star_class)}.webp`)}
-						x={-star_half}
-						y={-star_half}
+						x={main.x - star_half}
+						y={main.y - star_half}
 						width={star_half * 2}
 						height={star_half * 2}
 						pointer-events="none"
 					/>
+					<circle
+						cx={main.x}
+						cy={main.y}
+						r={Math.max(current.star_size * 0.42 + 1.4, touch_radius)}
+						fill="transparent"
+						class="cursor-grab outline-none"
+						role="button"
+						tabindex="-1"
+						aria-label={t('Main star')}
+						onpointerdown={(e) => {
+							e.stopPropagation();
+							if (pick(e, 'star', MAIN_STAR)) start_drag(e, 'star', MAIN_STAR);
+						}}
+					/>
+					{#if star_active}
+						<circle
+							cx={main.x}
+							cy={main.y}
+							r={current.star_size * 0.42 + 2.5}
+							fill="none"
+							stroke="#e5322d"
+							stroke-width="1"
+							pointer-events="none"
+						/>
+					{/if}
 					{#each current.bodies as body (body.id)}
-						{@const position = polar(body.orbit, body.angle)}
+						{@const position = center_of(current, body.id)}
 						{@const info = planet_info(
 							body.kind === 'star' ? body.class : body.class,
 						)}
@@ -1660,7 +2010,7 @@
 								<circle
 									r={r + 0.2}
 									fill="url(#sf-shade)"
-									transform="rotate({body.angle})"
+									transform="rotate({to_polar(position.x, position.y).angle})"
 									pointer-events="none"
 								/>
 							{/if}
@@ -1756,7 +2106,7 @@
 								font-family="Inter"
 								pointer-events="none"
 							>
-								{body.name || (body.home ? t('Home world') : t(info.name))}
+								{body_label(body)}
 							</text>
 						{/if}
 					{/each}
@@ -1988,9 +2338,53 @@
 							{@render item_actions()}
 						</div>
 						{@render select_actions()}
+						{@render orbit_parent()}
 						<p class="text-xs text-surface-500 leading-relaxed">
 							{t(
 								'Drag one of them to move them all. Ctrl + click adds or removes items.',
+							)}
+						</p>
+					</section>
+				{:else if selected?.kind === 'star'}
+					<section
+						class="flex flex-col gap-2.5 sf-panel sf-accent-bar p-3 ps-4 sf-fade-in"
+					>
+						<div class="sf-tag">{t('Main star')}</div>
+						<SceneBanner
+							scene={star_scene(current.star_class)}
+							label={t(star_info(current.star_class).name)}
+						/>
+						<div class="grid grid-cols-2 gap-2">
+							<label class="flex flex-col gap-1">
+								<span class="label-text text-xs">{t('Orbit')}</span>
+								<input
+									type="number"
+									min="0"
+									class="input bg-surface-100-900 ring-surface-200-800 px-2"
+									bind:value={current.star_orbit}
+									onchange={schedule_commit}
+								/>
+							</label>
+							<label class="flex flex-col gap-1">
+								<span class="label-text text-xs">{t('Angle')}</span>
+								<input
+									type="number"
+									class="input bg-surface-100-900 ring-surface-200-800 px-2"
+									bind:value={current.star_angle}
+									onchange={schedule_commit}
+								/>
+							</label>
+						</div>
+						<button
+							class="btn btn-sm preset-tonal text-xs"
+							onclick={take_center}
+						>
+							<Icons.Orbit class="size-3.5 shrink-0" />
+							{t('Tie the center orbits to this star')}
+						</button>
+						<p class="text-xs text-surface-500 leading-relaxed">
+							{t(
+								'Drag the star to take it out of the center. With it selected, new planets orbit it, and what is tied to it moves along.',
 							)}
 						</p>
 					</section>
@@ -2042,12 +2436,20 @@
 								{/if}
 							</select>
 						</label>
+						{@render orbit_parent()}
+						{#if body.kind === 'star'}
+							<p class="text-xs text-surface-500 leading-relaxed">
+								{t(
+									'With this star selected, new planets and belts orbit it. They move along when you drag it.',
+								)}
+							</p>
+						{/if}
 						<div class="grid grid-cols-3 gap-2">
 							<label class="flex flex-col gap-1">
 								<span class="label-text text-xs">{t('Orbit')}</span>
 								<input
 									type="number"
-									min="5"
+									min="0"
 									class="input bg-surface-100-900 ring-surface-200-800 px-2"
 									bind:value={body.orbit}
 									onchange={schedule_commit}
@@ -2208,6 +2610,7 @@
 						</div>
 						{@render select_actions()}
 						<SceneBanner scene={belt_scene(belt.type)} />
+						{@render orbit_parent()}
 						<div class="grid grid-cols-2 gap-2">
 							<label class="flex flex-col gap-1">
 								<span class="label-text text-xs">{t('Type')}</span>
@@ -2299,12 +2702,13 @@
 							</p>
 						{/if}
 						{#if !mega.anchor}
+							{@render orbit_parent()}
 							<div class="grid grid-cols-2 gap-2">
 								<label class="flex flex-col gap-1">
 									<span class="label-text text-xs">{t('Orbit')}</span>
 									<input
 										type="number"
-										min="10"
+										min="0"
 										class="input bg-surface-100-900 ring-surface-200-800"
 										bind:value={mega.orbit}
 										onchange={schedule_commit}
@@ -2387,10 +2791,22 @@
 				{:else}
 					<section class="flex flex-col gap-1.5">
 						<div class="sf-tag">{t('Bodies')}</div>
-						{#each current.bodies.toSorted((a, b) => a.orbit - b.orbit) as body (body.id)}
-							{@const info = planet_info(body.class)}
+						<button
+							class="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-surface-200-800/60"
+							onclick={(e) => pick(e, 'star', MAIN_STAR)}
+						>
+							{@render sprite_icon(star_sprite(current.star_class), 'size-6')}
+							<span class="text-sm grow truncate">{t('Main star')}</span>
+							<span
+								class="font-mono text-[0.65rem] text-surface-500 w-8 text-right"
+							>
+								{current.star_orbit}
+							</span>
+						</button>
+						{#each body_tree as { body, depth } (body.id)}
 							<button
 								class="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-surface-200-800/60"
+								style:padding-left="{0.5 + Math.min(depth, 4) * 1.1}rem"
 								onclick={(e) => pick(e, 'body', body.id)}
 							>
 								{@render sprite_icon(
@@ -2398,7 +2814,7 @@
 									'size-6',
 								)}
 								<span class="text-sm grow truncate">
-									{body.name || (body.home ? t('Home world') : t(info.name))}
+									{body_label(body)}
 								</span>
 								{#if body.home}<Icons.House
 										class="size-3.5 text-primary-500"
