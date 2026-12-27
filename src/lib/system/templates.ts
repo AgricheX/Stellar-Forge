@@ -15,7 +15,7 @@ import {
 	megastructure_stages,
 	planet_info,
 } from './data';
-import { CENTER, center_of } from './orbits';
+import { CENTER, MAIN_STAR, center_of } from './orbits';
 import {
 	AUTHORITIES,
 	PRE_FTL_AGES,
@@ -451,6 +451,8 @@ export function random_system(
 		for (const belt of belts) belt.radius += 15;
 		companion.orbit = 15;
 		companion.angle = (star_angle + 180) % 360;
+	} else if (companion) {
+		companion.parent = MAIN_STAR;
 	}
 
 	if (home) {

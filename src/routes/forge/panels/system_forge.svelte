@@ -396,7 +396,13 @@
 		if (!current) return 0;
 		return Math.max(
 			host_size(parent) + 10,
-			...current.bodies.filter((b) => b.parent === parent).map((b) => b.orbit),
+			...current.bodies
+				.filter((b) => b.parent === parent)
+				.map((b) =>
+					b.kind === 'star' && parent !== CENTER ?
+						b.orbit + family_radius(b.id)
+					:	b.orbit,
+				),
 			...current.belts.filter((b) => b.parent === parent).map((b) => b.radius),
 		);
 	}
@@ -413,17 +419,18 @@
 		return host?.kind === 'star' ? id : CENTER;
 	}
 
-	function add_body(kind: 'star' | 'planet') {
+	function add_body(kind: 'star' | 'planet', host = CENTER) {
 		if (!current) return;
-		const parent = kind === 'star' ? CENTER : parent_for_new();
+		const parent = kind === 'star' ? host : parent_for_new();
 		const body = make_body(
 			kind === 'star' ?
 				{
 					kind,
 					class: 'pc_m_star',
 					size: 14,
-					orbit: Math.round(outer_orbit(CENTER) + 100),
-					angle: 180,
+					parent,
+					orbit: Math.round(outer_orbit(parent) + (parent ? 50 : 100)),
+					angle: parent ? Math.round(Math.random() * 360) : 180,
 				}
 			:	{
 					parent,
@@ -714,7 +721,7 @@
 		if (!current) return [];
 		const rows: Record<string, { x: number; y: number; r: number }> = {};
 		for (const body of current.bodies) {
-			if (body.kind === 'star') continue;
+			if (body.kind === 'star' && body.parent === CENTER) continue;
 			rows[`${body.parent} ${body.orbit}`] ??= {
 				...center_of(current, body.parent),
 				r: body.orbit,
@@ -1493,7 +1500,7 @@
 	{#if items.length > 0}
 		<label class="flex flex-col gap-1">
 			<span class="label-text text-xs">
-				{only_stars ? t('Moves along with') : t('Orbits around')}
+				{t('Orbits around')}
 			</span>
 			<select
 				class="select bg-surface-100-900 ring-surface-200-800 text-sm"
@@ -1526,6 +1533,12 @@
 				onclick={() => add_body('planet')}
 			>
 				<Icons.Plus class="size-3.5 shrink-0" />{t('Planet')}
+			</button>
+			<button
+				class="btn btn-sm preset-tonal px-2 text-xs grow"
+				onclick={() => add_body('star', parent_for_new())}
+			>
+				<Icons.Plus class="size-3.5 shrink-0" />{t('Star')}
 			</button>
 			<button
 				class="btn btn-sm preset-tonal px-2 text-xs grow"
@@ -2485,7 +2498,9 @@
 						<div class="grid grid-cols-3 gap-2">
 							<label class="flex flex-col gap-1">
 								<span class="label-text text-xs">
-									{body.kind === 'star' ? t('Distance') : t('Orbit')}
+									{body.kind === 'star' && body.parent === CENTER ?
+										t('Distance')
+									:	t('Orbit')}
 								</span>
 								<input
 									type="number"

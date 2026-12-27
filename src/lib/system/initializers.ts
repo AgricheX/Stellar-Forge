@@ -101,6 +101,20 @@ function belt_host(system: CustomSystem, belt: Belt): string {
 	return host?.kind === 'star' ? host.id : CENTER;
 }
 
+function star_lines(system: CustomSystem, host: string, tab: string): string[] {
+	const orbits = system.bodies
+		.filter((body) => body.kind === 'star' && body.parent === host)
+		.map((body) => precise(body.orbit))
+		.filter((orbit) => orbit > 0);
+	return [...new Set(orbits)].map((orbit) =>
+		[
+			`${tab}orbital_line = {`,
+			`${tab}\torbit_distance_from_parent = ${orbit}`,
+			`${tab}}`,
+		].join('\n'),
+	);
+}
+
 function orbit_code(
 	system: CustomSystem,
 	bodies: readonly Body[],
@@ -134,9 +148,12 @@ function orbit_code(
 				previous,
 				anchored(system, body.id) ? anchor_target(system, body.id) : null,
 				tab,
-				body.kind === 'star' ?
-					orbit_code(system, bodies, body.id, `${tab}\t`)
-				:	[],
+				[
+					...star_lines(system, body.id, `${tab}\t`),
+					...(body.kind === 'star' ?
+						orbit_code(system, bodies, body.id, `${tab}\t`)
+					:	[]),
+				],
 			),
 		);
 		previous = { orbit: body.orbit, angle: body.angle };
@@ -242,6 +259,7 @@ export function system_code(system: CustomSystem): string {
 				`\t\t}`,
 			]
 		:	[]),
+		...star_lines(system, MAIN_STAR, '\t\t'),
 		...orbit_code(system, bodies, MAIN_STAR, '\t\t'),
 		`\t}`,
 	);
