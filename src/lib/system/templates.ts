@@ -15,6 +15,7 @@ import {
 	megastructure_stages,
 	planet_info,
 } from './data';
+import { has_shade } from './art';
 import { CENTER, MAIN_STAR, center_of } from './orbits';
 import {
 	AUTHORITIES,
@@ -323,7 +324,7 @@ export function random_system(
 			2,
 			Math.round(planet_info(planet_class).size * between(0.75, 1.25)),
 		);
-		const asteroid = planet_class.endsWith('asteroid');
+		const asteroid = !has_shade(planet_class);
 		bodies.push(
 			make_body({
 				class: planet_class,

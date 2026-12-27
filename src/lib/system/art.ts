@@ -42,6 +42,13 @@ const PLANET_SCENES: Record<string, string> = {
 	pc_shattered: 'shattered_planet',
 	pc_shielded: 'shielded_planet',
 	pc_infested: 'infested',
+	pc_nanotech: 'ai_planet',
+	pc_crystal_habitat: 'habitat',
+	pc_shrouded: 'kaleidoscopic_lights',
+	pc_ai: 'ai_planet',
+	pc_machine_broken: 'exploding_planet',
+	pc_gray_goo: 'cold_barren',
+	pc_astral_scar: 'a_rift_in_space',
 };
 
 const PLANET_ICONS = [
@@ -150,7 +157,10 @@ export function star_scale(star_class: string): number {
 }
 
 export function has_shade(planet_class: string): boolean {
-	return !planet_class.endsWith('asteroid');
+	return (
+		!planet_class.endsWith('asteroid') &&
+		!['pc_crystal_habitat', 'pc_astral_scar'].includes(planet_class)
+	);
 }
 
 export function megastructure_sprite(type: string): string {
