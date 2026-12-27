@@ -1,7 +1,13 @@
 import type { Body, Belt, CustomSystem, Moon } from '$lib/models/custom_system';
 import { parse_entries, tokenize } from '$lib/parse_txt';
 import { make_body, make_moon, uid } from './templates';
-import { CENTER, MAIN_STAR } from './orbits';
+import {
+	CENTER,
+	MAIN_STAR,
+	center_of,
+	descendants,
+	relative_to,
+} from './orbits';
 import { STAR_CLASSES } from './data';
 
 type Entries = ReturnType<typeof parse_entries>;
@@ -76,6 +82,7 @@ function parse_system(key: string, entries: Entries): CustomSystem {
 	let star_orbit = 0;
 	let star_angle = 0;
 	let primary_found = false;
+	const lines: { host: string; orbit: number }[] = [];
 
 	const parse_orbits = (list: Entries, parent: string) => {
 		let orbit = 0;
@@ -86,6 +93,13 @@ function parse_system(key: string, entries: Entries): CustomSystem {
 				continue;
 			}
 			if (typeof value === 'string') continue;
+			if (entry_key === 'orbital_line' && parent !== CENTER) {
+				lines.push({
+					host: parent,
+					orbit: number_of(get(value, 'orbit_distance_from_parent')),
+				});
+				continue;
+			}
 			if (entry_key === 'asteroid_belt') {
 				belts.push({
 					id: uid(),
@@ -127,10 +141,34 @@ function parse_system(key: string, entries: Entries): CustomSystem {
 				});
 				bodies.push(body);
 				if (is_star) parse_orbits(value, body.id);
+				else
+					for (const [key, line] of value)
+						if (key === 'orbital_line' && typeof line !== 'string')
+							lines.push({
+								host: body.id,
+								orbit: number_of(get(line, 'orbit_distance_from_parent')),
+							});
 			}
 		}
 	};
 	parse_orbits(entries, CENTER);
+
+	for (const { host, orbit } of lines) {
+		const layout = { star_orbit, star_angle, bodies };
+		for (const [index, body] of bodies.entries()) {
+			if (body.kind !== 'star' || body.parent !== CENTER || body.id === host)
+				continue;
+			if (descendants(bodies, body.id).has(host)) continue;
+			const spot = relative_to(layout, host, center_of(layout, body.id));
+			if (Math.abs(spot.orbit - orbit) > 0.3) continue;
+			bodies[index] = {
+				...body,
+				parent: host,
+				orbit: tenth(spot.orbit),
+				angle: turn(spot.angle),
+			};
+		}
+	}
 
 	const star_class = text_of(entries, 'class');
 	return {

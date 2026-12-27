@@ -586,8 +586,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 					'Planetas em volta de outra estrela',
 				],
 				text: [
-					'Click a star and use the Put in orbit of this star buttons in its panel to add planets, belts and megastructures around it. With the star selected, the buttons above the map do the same. Drag the star to any corner and everything around it moves along. Stars have no orbit line of their own, just like in the game.',
-					'Clique numa estrela e use os botões Colocar em órbita desta estrela, no painel dela, pra adicionar planetas, cinturões e megaestruturas em volta. Com a estrela selecionada, os botões em cima do mapa fazem o mesmo. Arraste a estrela pra qualquer canto e tudo em volta dela vai junto. As estrelas não têm linha de órbita própria, igual no jogo.',
+					'Click a star and use the Put in orbit of this star buttons in its panel to add planets, other stars, belts and megastructures around it. With the star selected, the buttons above the map do the same. Drag the star to any corner and everything around it moves along. A loose star has no orbit line.',
+					'Clique numa estrela e use os botões Colocar em órbita desta estrela, no painel dela, pra adicionar planetas, outras estrelas, cinturões e megaestruturas em volta. Com a estrela selecionada, os botões em cima do mapa fazem o mesmo. Arraste a estrela pra qualquer canto e tudo em volta dela vai junto. Uma estrela solta não tem linha de órbita.',
 				],
 			},
 			{
@@ -610,8 +610,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 			{
 				title: ['Trinary systems', 'Sistemas trinários'],
 				text: [
-					'Add two companion stars and put each one where you want. Duplicating a star copies its planets too, which is a fast way to start the third one.',
-					'Adicione duas estrelas companheiras e coloque cada uma onde quiser. Duplicar uma estrela copia os planetas dela também, o que é um jeito rápido de começar a terceira.',
+					'Add two companion stars and put each one where you want. Duplicating a star copies its planets too, which is a fast way to start the third one. To link a star to another, choose the other star in Orbits around: the orbit line appears and they move together.',
+					'Adicione duas estrelas companheiras e coloque cada uma onde quiser. Duplicar uma estrela copia os planetas dela também, o que é um jeito rápido de começar a terceira. Pra ligar uma estrela a outra, escolha a outra em Orbita em volta de: a linha da órbita aparece e elas se movem juntas.',
 				],
 			},
 			{
