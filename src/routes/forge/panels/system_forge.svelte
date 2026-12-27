@@ -2,6 +2,7 @@
 	import Modal from '$lib/components/modal.svelte';
 	import { Icons } from '$lib/components/icons';
 	import { get_editor } from '$lib/editor.svelte';
+	import { asset } from '$app/paths';
 	import { t } from '$lib/i18n/index.svelte';
 	import { ui } from '$lib/ui.svelte';
 	import { toaster } from '$lib/toaster';
@@ -43,6 +44,21 @@
 	import { can_host_pre_ftl } from '$lib/system/preftl';
 	import type { PreFtl } from '$lib/models/custom_system';
 	import PreFtlEditor from './pre_ftl_editor.svelte';
+	import SceneBanner from './scene_banner.svelte';
+	import DlcWarning from './dlc_warning.svelte';
+	import {
+		belt_rocks,
+		belt_scene,
+		has_shade,
+		megastructure_scene,
+		megastructure_sprite,
+		planet_icon,
+		planet_scene,
+		planet_sprite,
+		star_scale,
+		star_scene,
+		star_sprite,
+	} from '$lib/system/art';
 	import { Option } from 'effect';
 
 	type Draft = {
@@ -94,8 +110,6 @@
 	let selected = $state<{ kind: Kind; id: string } | null>(null);
 	let view_zoom = $state(1);
 	let pan = $state({ x: 0, y: 0 });
-	let panning = $state<{ id: number; x: number; y: number } | null>(null);
-	let pan_moved = false;
 	let pan_keys = $state<string[]>([]);
 	let show_code = $state(false);
 	let dragging = $state<{ kind: Kind | 'moon'; id: string } | null>(null);
@@ -151,7 +165,6 @@
 			redo_left = 0;
 			pan = { x: 0, y: 0 };
 			pan_keys = [];
-			panning = null;
 			current_key =
 				ui.system_focus && systems.some((s) => s.key === ui.system_focus) ?
 					ui.system_focus
@@ -586,7 +599,7 @@
 		if (dragging?.id === mega.id && drag_point) return drag_point;
 		const base = mega_position(mega);
 		if (!current || !mega.anchor) return base;
-		let offset = polar(14 * Math.max(1, view_radius / 180), index * 47 - 60);
+		let offset = polar(18 * Math.max(1, view_radius / 180), index * 47 - 60);
 		if (is_finished_habitat(mega)) {
 			const spot = habitat_offset(current, mega);
 			offset = polar(
@@ -605,16 +618,13 @@
 	});
 
 	function start_drag(e: PointerEvent, kind: Kind | 'moon', id: string) {
+		if (e.button !== 0) return;
 		dragging = { kind, id };
 		drag_start = { x: e.clientX, y: e.clientY };
 		drag_point = null;
 	}
 
 	function on_pointer_move(e: PointerEvent) {
-		if (panning) {
-			move_pan(e);
-			return;
-		}
 		if (!dragging || !current) return;
 		if (
 			drag_start &&
@@ -665,13 +675,6 @@
 	}
 
 	function on_pointer_up(e: PointerEvent) {
-		if (panning) {
-			if (e.pointerId !== panning.id) return;
-			if (!pan_moved && e.type === 'pointerup' && e.button === 0)
-				selected = null;
-			panning = null;
-			return;
-		}
 		if (drag_point && e.type === 'pointerup') drop_mega(drag_point, e.shiftKey);
 		if (dragging && !drag_start) schedule_commit();
 		dragging = null;
@@ -792,34 +795,11 @@
 		view_zoom = 1;
 	}
 
-	function start_pan(e: PointerEvent) {
-		if (dragging || panning) return;
-		panning = { id: e.pointerId, x: e.clientX, y: e.clientY };
-		pan_moved = false;
-	}
-
-	function move_pan(e: PointerEvent) {
-		if (!panning || !svg || e.pointerId !== panning.id) return;
-		const dx = e.clientX - panning.x;
-		const dy = e.clientY - panning.y;
-		if (!pan_moved && Math.hypot(dx, dy) < 3) return;
-		const scale = svg.getScreenCTM()?.a;
-		if (!scale) return;
-		pan_moved = true;
-		panning.x = e.clientX;
-		panning.y = e.clientY;
-		set_pan(pan.x - dx / scale, pan.y - dy / scale);
-	}
-
 	const PAN_KEYS: Record<string, [number, number]> = {
 		KeyW: [0, -1],
 		KeyA: [-1, 0],
 		KeyS: [0, 1],
 		KeyD: [1, 0],
-		ArrowUp: [0, -1],
-		ArrowLeft: [-1, 0],
-		ArrowDown: [0, 1],
-		ArrowRight: [1, 0],
 	};
 
 	$effect(() => {
@@ -879,10 +859,9 @@
 			return;
 		}
 		if (e.code in PAN_KEYS && !e.altKey) {
-			const letter = e.code.startsWith('Key');
 			const busy =
 				target instanceof HTMLInputElement ?
-					!letter || ['text', 'number', 'search'].includes(target.type)
+					['text', 'number', 'search'].includes(target.type)
 				:	target?.tagName === 'SELECT' || target?.tagName === 'TEXTAREA';
 			if (busy) return;
 			e.preventDefault();
@@ -904,9 +883,33 @@
 		if (e.key === 'b' || e.key === 'B') add_belt();
 		if (e.key === 'm' || e.key === 'M') add_megastructure();
 		if (e.key === 'r' || e.key === 'R') reroll();
-		if (e.key === '0') reset_view();
 	}
 </script>
+
+{#snippet planet_ring(r: number, sweep: 0 | 1)}
+	{#each [[1.55, 0.16, 0.5], [1.82, 0.22, 0.75], [2.08, 0.07, 0.4]] as [scale, width, opacity] (scale)}
+		<path
+			d="M {-r * scale!} 0 A {r * scale!} {r * scale! * 0.3} 0 0 {sweep ? 0 : (
+				1
+			)} {r * scale!} 0"
+			fill="none"
+			stroke="#dcc9a4"
+			stroke-opacity={opacity}
+			stroke-width={r * width!}
+			transform="rotate(-14)"
+			pointer-events="none"
+		/>
+	{/each}
+{/snippet}
+
+{#snippet sprite_icon(name: string, size = 'size-5')}
+	<img
+		src={asset(`/art/sprites/${name}.webp`)}
+		alt=""
+		class="{size} shrink-0 object-contain"
+		draggable="false"
+	/>
+{/snippet}
 
 <svelte:window
 	onkeydown={on_key}
@@ -914,11 +917,6 @@
 	onpointerup={on_pointer_up}
 	onpointercancel={on_pointer_up}
 	onkeyup={on_key_up}
-	onmousedown={(e) => {
-		if (open && e.button === 1 && svg?.contains(e.target as Node))
-			e.preventDefault();
-	}}
-	onblur={() => (pan_keys = [])}
 />
 
 <input
@@ -977,7 +975,6 @@
 			</div>
 			<ul class="grow overflow-auto p-1.5 flex flex-col gap-1">
 				{#each systems as system (system.key)}
-					{@const star = star_info(system.star_class)}
 					{@const used = usage_count(system.key)}
 					<li>
 						<button
@@ -993,11 +990,7 @@
 								selected = null;
 							}}
 						>
-							<span
-								class="size-3.5 rounded-full shrink-0"
-								style:background={star.color}
-								style:box-shadow="0 0 10px {star.color}"
-							></span>
+							{@render sprite_icon(star_sprite(system.star_class), 'size-7')}
 							<span class="min-w-0 grow">
 								<span class="block text-sm font-semibold truncate">
 									{system.name || system.key}
@@ -1053,27 +1046,27 @@
 						title="P"
 						onclick={() => add_body('planet')}
 					>
-						<Icons.Globe class="size-4" />{t('Planet')}
+						{@render sprite_icon('pc_continental')}{t('Planet')}
 					</button>
 					<button
 						class="btn btn-sm preset-tonal sf-glass"
 						onclick={() => add_body('star')}
 					>
-						<Icons.Sun class="size-4" />{t('Companion star')}
+						{@render sprite_icon('sc_g')}{t('Companion star')}
 					</button>
 					<button
 						class="btn btn-sm preset-tonal sf-glass"
 						title="B"
 						onclick={add_belt}
 					>
-						<Icons.CircleDot class="size-4" />{t('Asteroid belt')}
+						{@render sprite_icon('pc_asteroid')}{t('Asteroid belt')}
 					</button>
 					<button
 						class="btn btn-sm preset-tonal sf-glass"
 						title="M"
 						onclick={add_megastructure}
 					>
-						<Icons.Hexagon class="size-4" />{t('Megastructure')}
+						{@render sprite_icon('mega_gateway_ruined')}{t('Megastructure')}
 					</button>
 					<button
 						class="btn btn-sm preset-tonal sf-glass"
@@ -1102,7 +1095,7 @@
 					</button>
 					<button
 						class="sf-icon-btn sf-glass"
-						title={`${t('Reset camera')} (0)`}
+						title={t('Reset camera')}
 						onclick={reset_view}
 					>
 						<Icons.Crosshair class="size-4" />
@@ -1117,25 +1110,26 @@
 					</button>
 				</div>
 				{@const star = star_info(current.star_class)}
+				{@const star_half =
+					current.star_size * 0.42 * star_scale(current.star_class)}
 				<svg
 					bind:this={svg}
-					class="grow w-full h-full select-none touch-none {panning ?
-						'cursor-grabbing'
-					:	'cursor-grab'}"
+					class="grow w-full h-full select-none touch-none"
 					viewBox="{pan.x - view_radius} {pan.y - view_radius} {view_radius *
 						2} {view_radius * 2}"
 					role="application"
 					onwheel={on_wheel}
 					onpointerdown={(e) => {
-						if (e.target === svg && e.button === 0) start_pan(e);
-					}}
-					onpointerdowncapture={(e) => {
-						if (e.button !== 1) return;
-						e.stopPropagation();
-						start_pan(e);
+						if (e.target === svg) selected = null;
 					}}
 				>
 					<defs>
+						<radialGradient id="sf-shade" cx="0.12" cy="0.5" r="0.95">
+							<stop offset="0" stop-color="#000" stop-opacity="0" />
+							<stop offset="0.45" stop-color="#000" stop-opacity="0.08" />
+							<stop offset="0.8" stop-color="#000" stop-opacity="0.62" />
+							<stop offset="1" stop-color="#000" stop-opacity="0.82" />
+						</radialGradient>
 						<radialGradient id="sf-star-glow">
 							<stop offset="0" stop-color={star.color} stop-opacity="0.9" />
 							<stop offset="0.35" stop-color={star.color} stop-opacity="0.25" />
@@ -1172,9 +1166,8 @@
 							r={belt.radius}
 							fill="none"
 							stroke={type.color}
-							stroke-opacity={active ? 0.8 : 0.45}
-							stroke-width="6"
-							stroke-dasharray="1 2.5"
+							stroke-opacity={active ? 0.3 : 0.14}
+							stroke-width="9"
 							class="cursor-grab outline-none"
 							role="button"
 							tabindex="-1"
@@ -1184,6 +1177,19 @@
 								start_drag(e, 'belt', belt.id);
 							}}
 						/>
+						{#each belt_rocks(belt.radius) as rock, i (i)}
+							<image
+								href={asset(
+									`/art/sprites/${belt.type === 'icy_asteroid_belt' ? 'rock_ice_asteroid' : 'rock_asteroid'}.webp`,
+								)}
+								x={-rock.size / 2}
+								y={-rock.size / 2}
+								width={rock.size}
+								height={rock.size}
+								transform="translate({rock.x} {rock.y}) rotate({rock.turn})"
+								pointer-events="none"
+							/>
+						{/each}
 						{#if active}
 							<circle
 								r={belt.radius}
@@ -1203,10 +1209,10 @@
 							<circle
 								r={mega.orbit}
 								fill="none"
-								stroke={info.color}
-								stroke-opacity={active ? 0.75 : 0.4}
+								stroke={active ? '#c3cddd' : '#8792a6'}
 								stroke-width="7"
-								stroke-dasharray={mega_done(mega) ? 'none' : '14 6'}
+								pathLength="100"
+								stroke-dasharray={mega_done(mega) ? '24.4 0.6' : '21 4'}
 								transform="rotate({mega.angle})"
 								class="cursor-grab outline-none"
 								role="button"
@@ -1217,6 +1223,20 @@
 									start_drag(e, 'mega', mega.id);
 								}}
 							/>
+							{#each ['#3f8fc4', '#58a860'] as color, i (color)}
+								<circle
+									r={mega.orbit - 0.8}
+									fill="none"
+									stroke={color}
+									stroke-width="3.4"
+									pathLength="100"
+									stroke-dasharray={mega_done(mega) ? '23.6 26.4' : '20 30'}
+									stroke-dashoffset={-0.4 - i * 25}
+									opacity={mega_done(mega) ? 1 : 0.45}
+									transform="rotate({mega.angle})"
+									pointer-events="none"
+								/>
+							{/each}
 						{:else if mega.type === 'dyson_sphere_ruined'}
 							{@const center =
 								dragging?.id === mega.id && drag_point ?
@@ -1233,7 +1253,7 @@
 								:	current.star_size * 0.42 + 8}
 								fill="none"
 								stroke={info.color}
-								stroke-opacity={active ? 0.9 : 0.55}
+								stroke-opacity={active ? 0.6 : 0.2}
 								stroke-width="2.5"
 								stroke-dasharray={mega_done(mega) ? 'none' : '5 2'}
 								class="cursor-grab outline-none"
@@ -1261,11 +1281,12 @@
 						fill="url(#sf-star-glow)"
 						pointer-events="none"
 					/>
-					<circle
-						r={current.star_size * 0.42}
-						fill={star.color}
-						stroke={current.star_class === 'sc_black_hole' ? '#ff8a3a' : 'none'}
-						stroke-width="1.2"
+					<image
+						href={asset(`/art/sprites/${star_sprite(current.star_class)}.webp`)}
+						x={-star_half}
+						y={-star_half}
+						width={star_half * 2}
+						height={star_half * 2}
 						pointer-events="none"
 					/>
 					{#each current.bodies as body (body.id)}
@@ -1274,6 +1295,9 @@
 							body.kind === 'star' ? body.class : body.class,
 						)}
 						{@const r = body_radius(body.size)}
+						{@const sprite = planet_sprite(body.class)}
+						{@const half =
+							body.kind === 'star' ? r * star_scale(body.class) : r / 0.86}
 						{@const active =
 							selected?.kind === 'body' && selected.id === body.id}
 						<g
@@ -1288,24 +1312,41 @@
 							}}
 						>
 							{#if body.kind === 'star'}
-								<circle r={r * 3} fill={info.color} opacity="0.18" />
+								<circle r={r * 3} fill={info.color} opacity="0.12" />
 							{/if}
 							{#if body.ring}
-								<ellipse
-									rx={r * 1.9}
-									ry={r * 0.55}
-									fill="none"
-									stroke="#d8c8a8"
-									stroke-opacity="0.7"
-									stroke-width={Math.max(0.6, r * 0.18)}
+								{@render planet_ring(r, 0)}
+							{/if}
+							<circle r={r + 1} fill={sprite ? 'transparent' : info.color} />
+							{#if sprite}
+								<image
+									href={asset(`/art/sprites/${sprite}.webp`)}
+									x={-half}
+									y={-half}
+									width={half * 2}
+									height={half * 2}
+									pointer-events="none"
 								/>
 							{/if}
-							<circle
-								{r}
-								fill={info.color}
-								stroke={active ? '#e5322d' : 'rgba(0,0,0,0.4)'}
-								stroke-width={active ? 1.4 : 0.5}
-							/>
+							{#if body.kind === 'planet' && has_shade(body.class)}
+								<circle
+									r={r + 0.2}
+									fill="url(#sf-shade)"
+									transform="rotate({body.angle})"
+									pointer-events="none"
+								/>
+							{/if}
+							{#if body.ring}
+								{@render planet_ring(r, 1)}
+							{/if}
+							{#if active}
+								<circle
+									r={r + 1.4}
+									fill="none"
+									stroke="#e5322d"
+									stroke-width="1"
+								/>
+							{/if}
 							{#if body.home}
 								<circle
 									r={r + 3}
@@ -1338,13 +1379,24 @@
 									pointer-events="none"
 								/>
 							{/if}
-							<circle
-								cx={m.x}
-								cy={m.y}
-								r={Math.max(1.2, moon.size * 0.22)}
-								fill={planet_info(moon.class).color}
+							{@const mr = Math.max(1.2, moon.size * 0.22)}
+							<image
+								href={asset(`/art/sprites/${planet_sprite(moon.class)}.webp`)}
+								x={m.x - mr / 0.86}
+								y={m.y - mr / 0.86}
+								width={(mr / 0.86) * 2}
+								height={(mr / 0.86) * 2}
 								pointer-events="none"
 							/>
+							{#if has_shade(moon.class)}
+								<circle
+									r={mr + 0.1}
+									fill="url(#sf-shade)"
+									transform="translate({m.x} {m.y}) rotate({to_polar(m.x, m.y)
+										.angle})"
+									pointer-events="none"
+								/>
+							{/if}
 							<circle
 								cx={m.x}
 								cy={m.y}
@@ -1375,6 +1427,32 @@
 							</text>
 						{/if}
 					{/each}
+					{#each current.megastructures.filter((m) => m.type === 'dyson_sphere_ruined') as mega (mega.id)}
+						{@const center =
+							dragging?.id === mega.id && drag_point ?
+								drag_point
+							:	mega_position(mega)}
+						{@const anchor_body = current.bodies.find(
+							(b) => b.id === mega.anchor,
+						)}
+						{@const half =
+							(anchor_body ?
+								body_radius(anchor_body.size) + 6
+							:	current.star_size * 0.42 + 8) / 0.84}
+						<image
+							href={asset(
+								`/art/sprites/${megastructure_sprite(mega.type)}.webp`,
+							)}
+							x={center.x - half}
+							y={center.y - half}
+							width={half * 2}
+							height={half * 2}
+							pointer-events="none"
+							style:filter={mega_done(mega) ? 'none' : (
+								'saturate(0.55) brightness(0.72)'
+							)}
+						/>
+					{/each}
 					{#each current.megastructures as mega, i (mega.id)}
 						{@const info = megastructure_info(mega.type)}
 						{@const active =
@@ -1393,17 +1471,33 @@
 									start_drag(e, 'mega', mega.id);
 								}}
 							>
-								<polygon
-									points="0,-6 5.2,-3 5.2,3 0,6 -5.2,3 -5.2,-3"
-									fill={info.color}
-									fill-opacity="0.85"
-									stroke={active ? '#e5322d' : 'rgba(0,0,0,0.5)'}
-									stroke-width={active ? 1.4 : 0.6}
-									stroke-dasharray={mega_done(mega) ? 'none' : '2 1'}
+								<circle r="9" fill="transparent" />
+								<image
+									href={asset(
+										`/art/sprites/${megastructure_sprite(mega.type)}.webp`,
+									)}
+									x="-10"
+									y="-10"
+									width="20"
+									height="20"
+									pointer-events="none"
+									style:filter={mega_done(mega) ? 'none' : (
+										'saturate(0.55) brightness(0.72)'
+									)}
 								/>
+								{#if active}
+									<circle
+										r="10.5"
+										fill="none"
+										stroke="#e5322d"
+										stroke-width="0.9"
+										stroke-dasharray="3 2"
+										pointer-events="none"
+									/>
+								{/if}
 								{#if view_zoom > 0.7}
 									<text
-										y={6 + 6 / scale}
+										y={10 + 6 / scale}
 										text-anchor="middle"
 										font-size={5.5 / Math.sqrt(view_zoom) / scale}
 										fill={active ? '#ffffff' : 'rgba(255,255,255,0.6)'}
@@ -1433,7 +1527,7 @@
 					class="absolute bottom-3 left-3 text-[0.7rem] text-surface-500 sf-glass px-2 py-1 pointer-events-none"
 				>
 					{t(
-						'Drag planets, moons and structures to move them, or the empty space to move around (WASD too). Shift snaps. Wheel zooms. Delete removes.',
+						'Drag planets, moons and structures to move them. WASD moves around. Shift snaps. Wheel zooms. Delete removes.',
 					)}
 				</p>
 				{#if show_code}
@@ -1520,6 +1614,12 @@
 							/>
 						</label>
 					</div>
+					{#if !selected}
+						<SceneBanner
+							scene={star_scene(current.star_class)}
+							label={t(star_info(current.star_class).name)}
+						/>
+					{/if}
 					<div class="flex gap-1.5">
 						<button
 							class="btn btn-sm preset-tonal grow text-xs"
@@ -1562,6 +1662,11 @@
 								<Icons.Trash class="size-3.5 shrink-0" />
 							</button>
 						</div>
+						<SceneBanner
+							scene={planet_scene(body.class)}
+							label={t(planet_info(body.class).name)}
+							icon={planet_icon(body.class)}
+						/>
 						<label class="flex flex-col gap-1">
 							<span class="label-text text-xs">{t('Name')}</span>
 							<input
@@ -1754,6 +1859,7 @@
 								<Icons.Trash class="size-3.5 shrink-0" />
 							</button>
 						</div>
+						<SceneBanner scene={belt_scene(belt.type)} />
 						<div class="grid grid-cols-2 gap-2">
 							<label class="flex flex-col gap-1">
 								<span class="label-text text-xs">{t('Type')}</span>
@@ -1798,6 +1904,10 @@
 								<Icons.Trash class="size-3.5 shrink-0" />
 							</button>
 						</div>
+						<SceneBanner
+							scene={megastructure_scene(mega.type)}
+							label={t(info.name)}
+						/>
 						<label class="flex flex-col gap-1">
 							<span class="label-text text-xs">{t('Type')}</span>
 							<select
@@ -1908,12 +2018,13 @@
 							{/if}
 						</p>
 						{#if info.dlc}
-							<p class="text-xs text-warning-500 leading-relaxed">
-								{t(
+							<DlcWarning
+								dlc={info.dlc}
+								text={t(
 									'Requires the {dlc} DLC. Without it, the game will not create this megastructure.',
 									{ dlc: info.dlc },
 								)}
-							</p>
+							/>
 						{/if}
 						{#if info.placement === 'ring'}
 							<p class="text-xs text-surface-500 leading-relaxed">
@@ -1939,10 +2050,10 @@
 								class="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-surface-200-800/60"
 								onclick={() => (selected = { kind: 'body', id: body.id })}
 							>
-								<span
-									class="size-3 rounded-full shrink-0"
-									style:background={info.color}
-								></span>
+								{@render sprite_icon(
+									planet_sprite(body.class) ?? 'pc_barren',
+									'size-6',
+								)}
 								<span class="text-sm grow truncate">
 									{body.name || (body.home ? t('Home world') : t(info.name))}
 								</span>
@@ -1966,7 +2077,12 @@
 								class="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-surface-200-800/60"
 								onclick={() => (selected = { kind: 'belt', id: belt.id })}
 							>
-								<Icons.CircleDot class="size-3 shrink-0 text-surface-500" />
+								{@render sprite_icon(
+									belt.type === 'icy_asteroid_belt' ?
+										'pc_ice_asteroid'
+									:	'pc_asteroid',
+									'size-6',
+								)}
 								<span class="text-sm grow">{t('Asteroid belt')}</span>
 								<span
 									class="font-mono text-[0.65rem] text-surface-500 w-8 text-right"
@@ -1981,10 +2097,7 @@
 								class="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-surface-200-800/60"
 								onclick={() => (selected = { kind: 'mega', id: mega.id })}
 							>
-								<Icons.Hexagon
-									class="size-3 shrink-0"
-									style="color: {info.color}"
-								/>
+								{@render sprite_icon(megastructure_sprite(mega.type), 'size-6')}
 								<span class="text-sm grow truncate">{t(info.name)}</span>
 								<span
 									class="font-mono text-[0.65rem] text-surface-500 w-8 text-right"

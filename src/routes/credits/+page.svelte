@@ -165,6 +165,9 @@
 			{t(
 				'Stellaris is a trademark of Paradox Interactive. Stellar Forge is an independent fan project and is not affiliated with or endorsed by Paradox Interactive.',
 			)}
+			{t(
+				'The scenes and icons of the game shown in System Forge belong to Paradox Interactive and come from the Stellaris Assets gallery.',
+			)}
 		</p>
 	</main>
 	<SiteFooter />

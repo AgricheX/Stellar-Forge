@@ -1,5 +1,9 @@
 <script lang="ts">
+	import { asset } from '$app/paths';
 	import { t } from '$lib/i18n/index.svelte';
+	import { pre_ftl_scene } from '$lib/system/art';
+	import DlcWarning from './dlc_warning.svelte';
+	import SceneBanner from './scene_banner.svelte';
 	import type { PreFtl } from '$lib/models/custom_system';
 	import {
 		AUTHORITIES,
@@ -50,6 +54,14 @@
 	}
 </script>
 
+{#snippet icon(name: string)}
+	<img
+		src={asset(`/art/icons/${name}.webp`)}
+		alt=""
+		class="size-8 shrink-0 object-contain"
+	/>
+{/snippet}
+
 <label class="flex items-center gap-2 cursor-pointer text-sm">
 	<input
 		type="checkbox"
@@ -65,6 +77,7 @@
 	<div
 		class="flex flex-col gap-2 rounded-md border border-surface-200-800 p-2.5"
 	>
+		<SceneBanner scene={pre_ftl_scene(preftl.age, preftl.hive)} />
 		<label class="flex flex-col gap-1">
 			<span class="label-text text-xs">{t('Age')}</span>
 			<select
@@ -110,47 +123,58 @@
 			{t('Hive mind')}
 		</label>
 		{#if preftl.hive}
-			<p class="text-xs text-warning-500 leading-relaxed">
-				{t(
+			<DlcWarning
+				dlc="Utopia"
+				text={t(
 					'Requires the {dlc} DLC. Without it, the game will not create this civilization correctly.',
 					{ dlc: 'Utopia' },
 				)}
-			</p>
+			/>
 		{:else}
 			<label class="flex flex-col gap-1">
 				<span class="label-text text-xs">{t('Government')}</span>
-				<select
-					class="select bg-surface-100-900 ring-surface-200-800 text-sm"
-					value={preftl.authority}
-					onchange={(e) => patch({ authority: e.currentTarget.value })}
-				>
-					<option value="random">{t('Random')}</option>
-					{#each AUTHORITIES.filter( (a) => authority_allowed(a.id, ethics), ) as authority (authority.id)}
-						<option value={authority.id}>
-							{t(authority.name)}
-						</option>
-					{/each}
-				</select>
+				<span class="flex items-center gap-2">
+					{#if preftl.authority !== 'random'}{@render icon(
+							preftl.authority,
+						)}{/if}
+					<select
+						class="select bg-surface-100-900 ring-surface-200-800 text-sm"
+						value={preftl.authority}
+						onchange={(e) => patch({ authority: e.currentTarget.value })}
+					>
+						<option value="random">{t('Random')}</option>
+						{#each AUTHORITIES.filter( (a) => authority_allowed(a.id, ethics), ) as authority (authority.id)}
+							<option value={authority.id}>
+								{t(authority.name)}
+							</option>
+						{/each}
+					</select>
+				</span>
 			</label>
 			<span class="label-text text-xs">{t('Ideology')}</span>
 			{#each [0, 1, 2] as index (index)}
 				{#if index === 0 || (index <= ethics.length && ethic_points(ethics.slice(0, index)) < 3)}
-					<select
-						class="select bg-surface-100-900 ring-surface-200-800 text-sm"
-						value={ethics[index] ?? ''}
-						onchange={(e) => set_ethic(index, e.currentTarget.value)}
-					>
-						<option value="">
-							{index === 0 ? t('Random') : t('None')}
-						</option>
-						{#each ethic_choices(ethics, index) as ethic (ethic.id)}
-							<option value={ethic.id}>
-								{ethic.fanatic ?
-									t('Fanatic {ethic}', { ethic: t(ethic.name) })
-								:	t(ethic.name)}
+					<div class="flex items-center gap-2">
+						{#if ethics[index]}{@render icon(
+								`ethic_${ethics[index].replace(/^fanatic_/, '')}`,
+							)}{/if}
+						<select
+							class="select bg-surface-100-900 ring-surface-200-800 text-sm"
+							value={ethics[index] ?? ''}
+							onchange={(e) => set_ethic(index, e.currentTarget.value)}
+						>
+							<option value="">
+								{index === 0 ? t('Random') : t('None')}
 							</option>
-						{/each}
-					</select>
+							{#each ethic_choices(ethics, index) as ethic (ethic.id)}
+								<option value={ethic.id}>
+									{ethic.fanatic ?
+										t('Fanatic {ethic}', { ethic: t(ethic.name) })
+									:	t(ethic.name)}
+								</option>
+							{/each}
+						</select>
+					</div>
 				{/if}
 			{/each}
 			{#if points > 0 && points < 3}
@@ -163,23 +187,27 @@
 		{/if}
 		<label class="flex flex-col gap-1">
 			<span class="label-text text-xs">{t('Origin')}</span>
-			<select
-				class="select bg-surface-100-900 ring-surface-200-800 text-sm"
-				value={preftl.origin}
-				onchange={(e) => patch({ origin: e.currentTarget.value })}
-			>
-				{#each PRE_FTL_ORIGINS.filter((o) => !(preftl?.hive && o.id === 'mechanists')) as option (option.id)}
-					<option value={option.id}>{t(option.name)}</option>
-				{/each}
-			</select>
+			<span class="flex items-center gap-2">
+				{@render icon(`origin_${preftl.origin}`)}
+				<select
+					class="select bg-surface-100-900 ring-surface-200-800 text-sm"
+					value={preftl.origin}
+					onchange={(e) => patch({ origin: e.currentTarget.value })}
+				>
+					{#each PRE_FTL_ORIGINS.filter((o) => !(preftl?.hive && o.id === 'mechanists')) as option (option.id)}
+						<option value={option.id}>{t(option.name)}</option>
+					{/each}
+				</select>
+			</span>
 		</label>
 		{#if origin?.dlc}
-			<p class="text-xs text-warning-500 leading-relaxed">
-				{t(
+			<DlcWarning
+				dlc={origin.dlc}
+				text={t(
 					'Requires the {dlc} DLC. Without it, the game will not create this civilization correctly.',
 					{ dlc: origin.dlc },
 				)}
-			</p>
+			/>
 		{/if}
 		{#if origin && origin.id !== 'default' && !preftl.hive}
 			<p class="text-xs text-surface-500 leading-relaxed">
