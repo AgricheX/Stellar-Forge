@@ -514,6 +514,60 @@
 		return polar(mega.orbit, mega.angle);
 	}
 
+	const items = $derived.by(() => {
+		if (!current) return [];
+		const { bodies, belts, megastructures } = current;
+		return [
+			...bodies.map((b) => ({
+				kind: 'body' as Kind,
+				id: b.id,
+				type: `${b.kind} ${b.class}`,
+				orbit: b.orbit,
+			})),
+			...belts.map((b) => ({
+				kind: 'belt' as Kind,
+				id: b.id,
+				type: b.type,
+				orbit: b.radius,
+			})),
+			...megastructures.map((m) => ({
+				kind: 'mega' as Kind,
+				id: m.id,
+				type: m.type,
+				orbit:
+					m.anchor === 'star' ?
+						0
+					:	(bodies.find((b) => b.id === m.anchor)?.orbit ?? m.orbit),
+			})),
+		];
+	});
+
+	function similar_items(key: 'type' | 'orbit') {
+		const values = items
+			.filter((item) => is_picked(item.id))
+			.map((item) => item[key]);
+		return items.filter((item) => values.includes(item[key]));
+	}
+
+	function select_similar(key: 'type' | 'orbit') {
+		group = similar_items(key).map(({ kind, id }) => ({ kind, id }));
+	}
+
+	const orbits = $derived([...new Set(current?.bodies.map((b) => b.orbit))]);
+
+	const quiet_labels = $derived.by(() => {
+		const rows: Record<string, string[]> = {};
+		for (const body of current?.bodies ?? []) {
+			if (body.name || body.home) continue;
+			(rows[`${body.orbit} ${body.class}`] ??= []).push(body.id);
+		}
+		return new Set(
+			Object.values(rows).flatMap((ids) =>
+				ids.length > 6 ? ids.slice(1) : [],
+			),
+		);
+	});
+
 	function is_picked(id: string) {
 		return picks.some((item) => item.id === id);
 	}
@@ -1138,6 +1192,28 @@
 	</div>
 {/snippet}
 
+{#snippet select_actions()}
+	<div class="grid grid-cols-2 gap-1.5">
+		{#each [['type', 'Same type', 'Select everything of the same type'], ['orbit', 'Same orbit', 'Select everything on the same orbit']] as const as [key, label, title] (key)}
+			{@const count = similar_items(key).length}
+			<button
+				class="btn btn-sm preset-tonal px-2 text-xs"
+				title={t(title)}
+				disabled={count <= picks.length}
+				onclick={() => select_similar(key)}
+			>
+				{#if key === 'type'}
+					<Icons.Layers class="size-3.5 shrink-0" />
+				{:else}
+					<Icons.Orbit class="size-3.5 shrink-0" />
+				{/if}
+				{t(label)}
+				<span class="font-mono text-surface-500">{count}</span>
+			</button>
+		{/each}
+	</div>
+{/snippet}
+
 {#snippet sprite_icon(name: string, size = 'size-5')}
 	<img
 		src={asset(`/art/sprites/${name}.webp`)}
@@ -1511,9 +1587,9 @@
 							/>
 						{/if}
 					{/each}
-					{#each current.bodies as body (body.id)}
+					{#each orbits as orbit (orbit)}
 						<circle
-							r={body.orbit}
+							r={orbit}
 							fill="none"
 							stroke="rgba(255,255,255,0.12)"
 							stroke-width="0.5"
@@ -1663,7 +1739,7 @@
 								}}
 							/>
 						{/each}
-						{#if view_zoom > 0.7}
+						{#if view_zoom > 0.7 && (!quiet_labels.has(body.id) || selected?.id === body.id)}
 							<text
 								x={position.x}
 								y={position.y + r + 7}
@@ -1904,6 +1980,7 @@
 							</div>
 							{@render item_actions()}
 						</div>
+						{@render select_actions()}
 						<p class="text-xs text-surface-500 leading-relaxed">
 							{t(
 								'Drag one of them to move them all. Ctrl + click adds or removes items.',
@@ -1923,6 +2000,7 @@
 							</div>
 							{@render item_actions()}
 						</div>
+						{@render select_actions()}
 						<SceneBanner
 							scene={planet_scene(body.class)}
 							label={t(planet_info(body.class).name)}
@@ -2121,6 +2199,7 @@
 							<div class="sf-tag">{t('Asteroid belt')}</div>
 							{@render item_actions()}
 						</div>
+						{@render select_actions()}
 						<SceneBanner scene={belt_scene(belt.type)} />
 						<div class="grid grid-cols-2 gap-2">
 							<label class="flex flex-col gap-1">
@@ -2160,6 +2239,7 @@
 							<div class="sf-tag">{t('Megastructure')}</div>
 							{@render item_actions()}
 						</div>
+						{@render select_actions()}
 						<SceneBanner
 							scene={megastructure_scene(mega.type)}
 							label={t(info.name)}

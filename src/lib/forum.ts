@@ -228,8 +228,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 			{
 				title: ['System Forge', 'System Forge'],
 				text: [
-					'Drag planets, moons and structures with one finger. Use two fingers to move the view and zoom. Tap an item and use Duplicate in its panel to copy it.',
-					'Arraste planetas, luas e estruturas com um dedo. Use dois dedos pra mover a visão e dar zoom. Toque num item e use Duplicar no painel dele pra copiar.',
+					'Drag planets, moons and structures with one finger. Use two fingers to move the view and zoom. Tap an item to find Duplicate, Same type and Same orbit in its panel.',
+					'Arraste planetas, luas e estruturas com um dedo. Use dois dedos pra mover a visão e dar zoom. Toque num item pra achar Duplicar, Mesmo tipo e Mesma órbita no painel dele.',
 				],
 			},
 		],
@@ -592,6 +592,13 @@ export const FORUM_TOPICS: ForumTopic[] = [
 				],
 			},
 			{
+				title: ['Select by type or orbit', 'Selecionar por tipo ou órbita'],
+				text: [
+					'Select an item and press Same type to pick everything of that class in the system, or Same orbit to pick everything on its orbit, including structures attached to those planets. The number shows how many items will be selected.',
+					'Selecione um item e aperte Mesmo tipo pra pegar tudo daquela classe no sistema, ou Mesma órbita pra pegar tudo que está na órbita dele, incluindo as estruturas presas nesses planetas. O número mostra quantos itens vão ser selecionados.',
+				],
+			},
+			{
 				title: ['Planets with megastructures', 'Planetas com megaestruturas'],
 				text: [
 					'Select the planet and its structure together, and the copied structure goes on the copied planet. A structure copied alone goes to the next planet or star that accepts it.',
@@ -616,8 +623,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 				'Ctrl+Z desfaz as cópias. Cópias feitas muito rápido são desfeitas juntas.',
 			],
 			[
-				'On a phone the Duplicate button works, but selecting several items needs a keyboard.',
-				'No celular o botão Duplicar funciona, mas selecionar vários itens precisa de um teclado.',
+				'When an orbit has many equal planets, only one shows its name, to keep the map readable.',
+				'Quando uma órbita tem muitos planetas iguais, só um mostra o nome, pra não embolar o mapa.',
 			],
 		],
 		link: {
