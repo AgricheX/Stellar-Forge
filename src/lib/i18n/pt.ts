@@ -475,6 +475,8 @@ export const pt: Record<string, string> = {
 	'Nothing, it is on its own': 'Nada, ela é independente',
 	Distance: 'Distância',
 	'Distance from the center': 'Distância do centro',
+	'It was placed outside the view. Zoom out to see it.':
+		'Ficou fora da visão. Diminua o zoom pra ver.',
 	'Different places': 'Lugares diferentes',
 	'Tie the center orbits to this star':
 		'Prender as órbitas do centro nesta estrela',

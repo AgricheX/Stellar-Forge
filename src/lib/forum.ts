@@ -522,8 +522,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 			{
 				title: ['Moving around', 'Se locomovendo'],
 				text: [
-					'Use WASD to move around. The wheel zooms where the mouse is, and the target button goes back to the center.',
-					'Use WASD pra se locomover. A roda dá zoom onde o mouse está, e o botão de alvo volta pro centro.',
+					'Use WASD to move around. The wheel zooms where the mouse is, and the target button shows the whole system. The view never zooms on its own.',
+					'Use WASD pra se locomover. A roda dá zoom onde o mouse está, e o botão de alvo mostra o sistema inteiro. O zoom nunca muda sozinho.',
 				],
 			},
 			{
