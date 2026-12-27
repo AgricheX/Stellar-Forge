@@ -439,6 +439,8 @@ export const pt: Record<string, string> = {
 		'Os mapas do Stellar Forge funcionam em cima do mod Paint a Galaxy, de Michael Moore. Inscreva-se nele na Steam Workshop e deixe ativado.',
 	'Stellaris Mod (.zip)': 'Mod de Stellaris (.zip)',
 	'Stellaris galaxy maker': 'Criador de galáxias para Stellaris',
+	'The scenes and icons of the game shown in System Forge belong to Paradox Interactive and come from the Stellaris Assets gallery.':
+		'As cenas e os ícones do jogo que aparecem no System Forge pertencem à Paradox Interactive e vêm da galeria Stellaris Assets.',
 	'Stellaris is a trademark of Paradox Interactive. Stellar Forge is an independent fan project and is not affiliated with or endorsed by Paradox Interactive.':
 		'Stellaris é uma marca da Paradox Interactive. O Stellar Forge é um projeto independente de fã e não tem ligação nem aprovação da Paradox Interactive.',
 	Step: 'Etapa',
@@ -621,8 +623,8 @@ export const pt: Record<string, string> = {
 	'Design star systems planet by planet and use them anywhere on your map.':
 		'Monte sistemas estelares planeta por planeta e use em qualquer lugar do seu mapa.',
 	'Download all (.txt)': 'Baixar todos (.txt)',
-	'Drag planets, moons and structures to move them, or the empty space to move around (WASD too). Shift snaps. Wheel zooms. Delete removes.':
-		'Arraste planetas, luas e estruturas pra mover, ou o espaço vazio pra se locomover (WASD também). Shift encaixa. A roda dá zoom. Delete remove.',
+	'Drag planets, moons and structures to move them. WASD moves around. Shift snaps. Wheel zooms. Delete removes.':
+		'Arraste planetas, luas e estruturas pra mover. WASD pra se locomover. Shift encaixa. A roda dá zoom. Delete remove.',
 	'Drop a .sav file here or click to choose':
 		'Solte um arquivo .sav aqui ou clique pra escolher',
 	Duplicate: 'Duplicar',
