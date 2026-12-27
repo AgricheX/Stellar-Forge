@@ -682,6 +682,15 @@ export const pt: Record<string, string> = {
 	'Import from Stellaris save...': 'Importar de um save do Stellaris...',
 	'Imported {n} systems': '{n} sistemas importados',
 	'Infested World': 'Mundo Infestado',
+	'Nanotech World': 'Mundo de Nanotecnologia',
+	'Crystal Habitat': 'Habitat de Cristal',
+	'Shrouded World (psionic veil)': 'Mundo Velado (véu psiônico)',
+	'AI World': 'Mundo de IA',
+	'Broken AI World': 'Mundo de IA Quebrado',
+	'Gray Goo World': 'Mundo da Gosma Cinzenta',
+	'Astral Scar': 'Cicatriz Astral',
+	'Requires the {dlc} DLC. Without it, the game may not create this planet correctly.':
+		'Requer a DLC {dlc}. Sem ela, o jogo pode não criar este planeta direito.',
 	'Initializer ID': 'ID do inicializador',
 	'Keep special systems (Sol, guardians, Fallen Empires...)':
 		'Manter sistemas especiais (Sol, guardiões, Impérios Caídos...)',

@@ -1562,6 +1562,19 @@
 	</div>
 {/snippet}
 
+{#snippet planet_dlc(planet_class: string)}
+	{@const dlc = planet_info(planet_class).dlc}
+	{#if dlc}
+		<DlcWarning
+			{dlc}
+			text={t(
+				'Requires the {dlc} DLC. Without it, the game may not create this planet correctly.',
+				{ dlc },
+			)}
+		/>
+	{/if}
+{/snippet}
+
 {#snippet orbit_parent()}
 	{@const items = orbiting_items()}
 	{@const options = parent_options(items.map((item) => item.id))}
@@ -2576,6 +2589,7 @@
 								{/if}
 							</select>
 						</label>
+						{@render planet_dlc(body.class)}
 						{@render orbit_parent()}
 						<div class="grid grid-cols-3 gap-2">
 							<label class="flex flex-col gap-1">
@@ -2727,6 +2741,7 @@
 										<Icons.X class="size-3.5 shrink-0" />
 									</button>
 								</div>
+								{@render planet_dlc(moon.class)}
 								{#if can_host_pre_ftl(moon.class)}
 									<PreFtlEditor
 										bind:preftl={moon.preftl}

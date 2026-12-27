@@ -91,6 +91,7 @@ type PlanetClassInfo = {
 	name: string;
 	color: string;
 	group: 'habitable' | 'uninhabitable' | 'special' | 'star';
+	dlc?: string;
 	size: number;
 };
 
@@ -283,6 +284,59 @@ export const PLANET_CLASSES: PlanetClassInfo[] = [
 		color: '#8a3a5a',
 		group: 'special',
 		size: 16,
+	},
+	{
+		id: 'pc_nanotech',
+		name: 'Nanotech World',
+		color: '#aee6ff',
+		group: 'special',
+		size: 18,
+		dlc: 'Machine Age',
+	},
+	{
+		id: 'pc_crystal_habitat',
+		name: 'Crystal Habitat',
+		color: '#7ad8e8',
+		group: 'special',
+		size: 4,
+		dlc: 'First Contact',
+	},
+	{
+		id: 'pc_shrouded',
+		name: 'Shrouded World (psionic veil)',
+		color: '#b060ff',
+		group: 'special',
+		size: 18,
+	},
+	{
+		id: 'pc_ai',
+		name: 'AI World',
+		color: '#ff5a44',
+		group: 'special',
+		size: 18,
+	},
+	{
+		id: 'pc_machine_broken',
+		name: 'Broken AI World',
+		color: '#c07038',
+		group: 'special',
+		size: 18,
+	},
+	{
+		id: 'pc_gray_goo',
+		name: 'Gray Goo World',
+		color: '#8a948c',
+		group: 'special',
+		size: 18,
+		dlc: 'Distant Stars',
+	},
+	{
+		id: 'pc_astral_scar',
+		name: 'Astral Scar',
+		color: '#6a8cff',
+		group: 'special',
+		size: 20,
+		dlc: 'Astral Planes',
 	},
 ];
 

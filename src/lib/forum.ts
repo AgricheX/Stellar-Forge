@@ -541,6 +541,13 @@ export const FORUM_TOPICS: ForumTopic[] = [
 				],
 			},
 			{
+				title: ['Special planets', 'Planetas especiais'],
+				text: [
+					'The class list also has the special worlds of the game. The Nanotech World and the Crystal Habitat can be colonized. The Shrouded World, wrapped in a psionic veil, the AI World, the Broken AI World, the Gray Goo World and the Astral Scar are scenery. A yellow warning tells you when one needs a DLC.',
+					'A lista de classes também tem os mundos especiais do jogo. O Mundo de Nanotecnologia e o Habitat de Cristal podem ser colonizados. O Mundo Velado, envolto num véu psiônico, o Mundo de IA, o Mundo de IA Quebrado, o Mundo da Gosma Cinzenta e a Cicatriz Astral são cenário. Um aviso amarelo mostra quando algum precisa de DLC.',
+				],
+			},
+			{
 				title: ['Asteroid belts', 'Cinturões de asteroides'],
 				text: [
 					'B adds a rocky or icy belt. Drag it to change its radius.',
