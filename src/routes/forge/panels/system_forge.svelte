@@ -33,6 +33,7 @@
 		uid,
 	} from '$lib/system/templates';
 	import {
+		habitat_offset,
 		has_home_planet,
 		initializers_file,
 		make_system_key,
@@ -79,6 +80,7 @@
 			anchor: string;
 			complete: boolean;
 			stage: string;
+			offset: { orbit: number; angle: number } | null;
 		}[];
 	};
 	type Kind = 'body' | 'belt' | 'mega';
@@ -92,7 +94,9 @@
 	let selected = $state<{ kind: Kind; id: string } | null>(null);
 	let view_zoom = $state(1);
 	let show_code = $state(false);
-	let dragging = $state<{ kind: Kind; id: string } | null>(null);
+	let dragging = $state<{ kind: Kind | 'moon'; id: string } | null>(null);
+	let drag_start: { x: number; y: number } | null = null;
+	let drag_point = $state<{ x: number; y: number } | null>(null);
 	let svg = $state<SVGSVGElement>();
 	let file_input = $state<HTMLInputElement>();
 	let commit_timer: ReturnType<typeof setTimeout> | null = null;
@@ -382,6 +386,7 @@
 			anchor: default_anchor(type),
 			complete: false,
 			stage: '',
+			offset: null,
 		};
 		current.megastructures.push(mega);
 		selected = { kind: 'mega', id: mega.id };
@@ -415,6 +420,7 @@
 	function set_mega_type(mega: Draft['megastructures'][number], type: string) {
 		mega.type = type;
 		mega.stage = '';
+		mega.offset = null;
 		mega.complete = false;
 		const info = megastructure_info(type);
 		const valid = mega_anchors(type).some((a) => a.id === mega.anchor);
@@ -462,23 +468,105 @@
 		schedule_commit();
 	}
 
-	function pointer_to_polar(e: PointerEvent) {
-		if (!svg) return { orbit: 0, angle: 0 };
+	function to_polar(x: number, y: number) {
+		const angle = (Math.atan2(y, x) * 180) / Math.PI;
+		return { orbit: Math.hypot(x, y), angle: angle < 0 ? angle + 360 : angle };
+	}
+
+	function pointer_position(e: PointerEvent) {
+		if (!svg) return { x: 0, y: 0 };
 		const point = svg.createSVGPoint();
 		point.x = e.clientX;
 		point.y = e.clientY;
 		const matrix = svg.getScreenCTM();
-		if (!matrix) return { orbit: 0, angle: 0 };
+		if (!matrix) return { x: 0, y: 0 };
 		const local = point.matrixTransform(matrix.inverse());
-		const orbit = Math.hypot(local.x, local.y);
-		let angle = (Math.atan2(local.y, local.x) * 180) / Math.PI;
-		if (angle < 0) angle += 360;
-		return { orbit, angle };
+		return { x: local.x, y: local.y };
+	}
+
+	function anchor_circle(anchor: string) {
+		const body = current?.bodies.find((b) => b.id === anchor);
+		if (body)
+			return { ...polar(body.orbit, body.angle), r: body_radius(body.size) };
+		return { x: 0, y: 0, r: (current?.star_size ?? 0) * 0.42 };
+	}
+
+	function around(
+		anchor: string,
+		point: { x: number; y: number },
+		snap: boolean,
+	) {
+		const host = anchor_circle(anchor);
+		const { orbit, angle } = to_polar(point.x - host.x, point.y - host.y);
+		const step = snap ? 5 : 1;
+		const turn = snap ? 15 : 1;
+		return {
+			orbit: Math.max(step, Math.round((orbit - host.r) / 0.9 / step) * step),
+			angle: (Math.round(angle / turn) * turn) % 360,
+		};
+	}
+
+	function drop_anchor(
+		mega: Draft['megastructures'][number],
+		point: { x: number; y: number },
+	) {
+		let best = '';
+		let best_distance = Infinity;
+		for (const { id } of mega_anchors(mega.type)) {
+			const host = anchor_circle(id);
+			const distance = Math.hypot(point.x - host.x, point.y - host.y) - host.r;
+			if (distance < best_distance) {
+				best = id;
+				best_distance = distance;
+			}
+		}
+		const free = megastructure_info(mega.type).placement === 'free';
+		const reach = 20 * Math.max(1, view_radius / 180);
+		return free && best_distance > reach ? '' : best;
+	}
+
+	function is_finished_habitat(mega: Draft['megastructures'][number]) {
+		return mega.type === 'habitat_central_complex_ruined' && mega_done(mega);
+	}
+
+	function icon_position(mega: Draft['megastructures'][number], index: number) {
+		if (dragging?.id === mega.id && drag_point) return drag_point;
+		const base = mega_position(mega);
+		if (!current || !mega.anchor) return base;
+		let offset = polar(14 * Math.max(1, view_radius / 180), index * 47 - 60);
+		if (is_finished_habitat(mega)) {
+			const spot = habitat_offset(current, mega);
+			offset = polar(
+				anchor_circle(mega.anchor).r + spot.orbit * 0.9,
+				spot.angle,
+			);
+		}
+		return { x: base.x + offset.x, y: base.y + offset.y };
+	}
+
+	const drop_target = $derived.by(() => {
+		if (dragging?.kind !== 'mega' || !drag_point) return null;
+		const mega = current?.megastructures.find((m) => m.id === dragging?.id);
+		const anchor = mega?.anchor ? drop_anchor(mega, drag_point) : '';
+		return anchor ? anchor_circle(anchor) : null;
+	});
+
+	function start_drag(e: PointerEvent, kind: Kind | 'moon', id: string) {
+		dragging = { kind, id };
+		drag_start = { x: e.clientX, y: e.clientY };
+		drag_point = null;
 	}
 
 	function on_pointer_move(e: PointerEvent) {
 		if (!dragging || !current) return;
-		const { orbit, angle } = pointer_to_polar(e);
+		if (
+			drag_start &&
+			Math.hypot(e.clientX - drag_start.x, e.clientY - drag_start.y) < 3
+		)
+			return;
+		drag_start = null;
+		const point = pointer_position(e);
+		const { orbit, angle } = to_polar(point.x, point.y);
 		const snap = e.shiftKey ? 5 : 1;
 		if (dragging.kind === 'body') {
 			const body = current.bodies.find((b) => b.id === dragging?.id);
@@ -486,9 +574,18 @@
 			body.orbit = Math.max(5, Math.round(orbit / snap) * snap);
 			body.angle =
 				Math.round(angle / (e.shiftKey ? 15 : 1)) * (e.shiftKey ? 15 : 1);
+		} else if (dragging.kind === 'moon') {
+			for (const body of current.bodies) {
+				const moon = body.moons.find((m) => m.id === dragging?.id);
+				if (moon) Object.assign(moon, around(body.id, point, e.shiftKey));
+			}
 		} else if (dragging.kind === 'mega') {
 			const mega = current.megastructures.find((m) => m.id === dragging?.id);
-			if (!mega || mega.anchor) return;
+			if (!mega) return;
+			if (mega.anchor) {
+				drag_point = point;
+				return;
+			}
 			mega.orbit = Math.max(10, Math.round(orbit / snap) * snap);
 			mega.angle =
 				Math.round(angle / (e.shiftKey ? 15 : 1)) * (e.shiftKey ? 15 : 1);
@@ -498,9 +595,24 @@
 		}
 	}
 
-	function on_pointer_up() {
-		if (dragging) schedule_commit();
+	function drop_mega(point: { x: number; y: number }, snap: boolean) {
+		const mega = current?.megastructures.find((m) => m.id === dragging?.id);
+		if (!mega) return;
+		mega.anchor = drop_anchor(mega, point);
+		if (!mega.anchor) {
+			const { orbit, angle } = to_polar(point.x, point.y);
+			mega.orbit = Math.max(10, Math.round(orbit));
+			mega.angle = Math.round(angle) % 360;
+		} else if (is_finished_habitat(mega))
+			mega.offset = around(mega.anchor, point, snap);
+	}
+
+	function on_pointer_up(e: PointerEvent) {
+		if (drag_point && e.type === 'pointerup') drop_mega(drag_point, e.shiftKey);
+		if (dragging && !drag_start) schedule_commit();
 		dragging = null;
+		drag_start = null;
+		drag_point = null;
 	}
 
 	function polar(orbit: number, angle: number) {
@@ -882,7 +994,7 @@
 							onpointerdown={(e) => {
 								e.stopPropagation();
 								selected = { kind: 'belt', id: belt.id };
-								dragging = { kind: 'belt', id: belt.id };
+								start_drag(e, 'belt', belt.id);
 							}}
 						/>
 						{#if active}
@@ -915,11 +1027,14 @@
 								onpointerdown={(e) => {
 									e.stopPropagation();
 									selected = { kind: 'mega', id: mega.id };
-									dragging = { kind: 'mega', id: mega.id };
+									start_drag(e, 'mega', mega.id);
 								}}
 							/>
 						{:else if mega.type === 'dyson_sphere_ruined'}
-							{@const center = mega_position(mega)}
+							{@const center =
+								dragging?.id === mega.id && drag_point ?
+									drag_point
+								:	mega_position(mega)}
 							{@const anchor_body = current.bodies.find(
 								(b) => b.id === mega.anchor,
 							)}
@@ -934,12 +1049,13 @@
 								stroke-opacity={active ? 0.9 : 0.55}
 								stroke-width="2.5"
 								stroke-dasharray={mega_done(mega) ? 'none' : '5 2'}
-								class="cursor-pointer outline-none"
+								class="cursor-grab outline-none"
 								role="button"
 								tabindex="-1"
 								onpointerdown={(e) => {
 									e.stopPropagation();
 									selected = { kind: 'mega', id: mega.id };
+									start_drag(e, 'mega', mega.id);
 								}}
 							/>
 						{/if}
@@ -981,7 +1097,7 @@
 							onpointerdown={(e) => {
 								e.stopPropagation();
 								selected = { kind: 'body', id: body.id };
-								dragging = { kind: 'body', id: body.id };
+								start_drag(e, 'body', body.id);
 							}}
 						>
 							{#if body.kind === 'star'}
@@ -1024,12 +1140,38 @@
 						</g>
 						{#each body.moons as moon (moon.id)}
 							{@const m = moon_position(body, moon)}
+							{#if active}
+								<circle
+									cx={position.x}
+									cy={position.y}
+									r={r + moon.orbit * 0.9}
+									fill="none"
+									stroke="rgba(255,255,255,0.18)"
+									stroke-width="0.4"
+									pointer-events="none"
+								/>
+							{/if}
 							<circle
 								cx={m.x}
 								cy={m.y}
 								r={Math.max(1.2, moon.size * 0.22)}
 								fill={planet_info(moon.class).color}
 								pointer-events="none"
+							/>
+							<circle
+								cx={m.x}
+								cy={m.y}
+								r={Math.max(1.2, moon.size * 0.22) + 2.5}
+								fill="transparent"
+								class="cursor-grab outline-none"
+								role="button"
+								tabindex="-1"
+								aria-label={t('Moon')}
+								onpointerdown={(e) => {
+									e.stopPropagation();
+									selected = { kind: 'body', id: body.id };
+									start_drag(e, 'moon', moon.id);
+								}}
 							/>
 						{/each}
 						{#if view_zoom > 0.7}
@@ -1051,25 +1193,17 @@
 						{@const active =
 							selected?.kind === 'mega' && selected.id === mega.id}
 						{#if info.placement !== 'ring' && mega.type !== 'dyson_sphere_ruined'}
-							{@const base = mega_position(mega)}
-							{@const offset =
-								mega.anchor ?
-									polar(14 * Math.max(1, view_radius / 180), i * 47 - 60)
-								:	{ x: 0, y: 0 }}
-							{@const position = { x: base.x + offset.x, y: base.y + offset.y }}
+							{@const position = icon_position(mega, i)}
 							{@const scale = Math.max(1, view_radius / 180)}
 							<g
 								transform="translate({position.x} {position.y}) scale({scale})"
-								class={[
-									mega.anchor ? 'cursor-pointer' : 'cursor-grab',
-									'outline-none',
-								]}
+								class="cursor-grab outline-none"
 								role="button"
 								tabindex="-1"
 								onpointerdown={(e) => {
 									e.stopPropagation();
 									selected = { kind: 'mega', id: mega.id };
-									if (!mega.anchor) dragging = { kind: 'mega', id: mega.id };
+									start_drag(e, 'mega', mega.id);
 								}}
 							>
 								<polygon
@@ -1095,12 +1229,24 @@
 							</g>
 						{/if}
 					{/each}
+					{#if drop_target}
+						<circle
+							cx={drop_target.x}
+							cy={drop_target.y}
+							r={drop_target.r + 5}
+							fill="none"
+							stroke="#e5322d"
+							stroke-width="1.2"
+							stroke-dasharray="3 2"
+							pointer-events="none"
+						/>
+					{/if}
 				</svg>
 				<p
 					class="absolute bottom-3 left-3 text-[0.7rem] text-surface-500 sf-glass px-2 py-1 pointer-events-none"
 				>
 					{t(
-						'Drag planets to change their orbit and angle. Shift snaps. Wheel zooms. Delete removes.',
+						'Drag planets, moons and structures to move them. Shift snaps. Wheel zooms. Delete removes.',
 					)}
 				</p>
 				{#if show_code}
