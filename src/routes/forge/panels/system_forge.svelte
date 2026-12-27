@@ -1349,6 +1349,7 @@
 		const txt = initializers_file(
 			$state.snapshot(systems) as CustomSystem[],
 			`${project.name} · custom systems made with Stellar Forge`,
+			'editor',
 		);
 		download_blob(
 			new Blob([txt], { type: 'text/plain' }),
@@ -2948,9 +2949,13 @@
 						{/if}
 						{#if info.placement === 'ring'}
 							<p class="text-xs text-surface-500 leading-relaxed">
-								{t(
-									'Placed as four ring sections on this orbit. Keep planets away from it.',
-								)}
+								{mega_done(mega) ?
+									t(
+										'The mod export resizes the ring to close at this orbit. Keep planets away from it.',
+									)
+								:	t(
+										'Placed as four ring sections on this orbit. Keep planets away from it.',
+									)}
 							</p>
 						{/if}
 						{#if mega.type === 'dyson_sphere_ruined' && !mega_done(mega)}

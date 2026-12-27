@@ -22,6 +22,9 @@ import {
 	to_polar,
 } from './orbits';
 import { can_host_pre_ftl, pre_ftl_code } from './preftl';
+import { RING_PARTS, ring_class } from './rings';
+
+export const DATA_PREFIX = '#sf|';
 
 function quote(value: string): string {
 	return `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
@@ -229,7 +232,10 @@ export function has_home_planet(system: CustomSystem): boolean {
 	return system.bodies.some((body) => body.kind === 'planet' && body.home);
 }
 
-export function system_code(system: CustomSystem): string {
+export function system_code(
+	system: CustomSystem,
+	resized_rings = false,
+): string {
 	const lines = [
 		`${system.key} = {`,
 		`\tname = ${quote(system.name || system.key)}`,
@@ -243,7 +249,7 @@ export function system_code(system: CustomSystem): string {
 			`\t}`,
 		);
 	}
-	const bodies = [...system.bodies, ...ring_bodies(system)];
+	const bodies = [...system.bodies, ...ring_bodies(system, resized_rings)];
 	const star_orbit = round(system.star_orbit);
 	const star_angle = star_orbit === 0 ? 1 : normalize_angle(system.star_angle);
 	lines.push(
@@ -286,32 +292,36 @@ function is_complete(mega: Megastructure): boolean {
 	);
 }
 
-function ring_bodies(system: CustomSystem): Body[] {
-	return system.megastructures
-		.filter(
-			(mega) =>
-				is_complete(mega) && megastructure_info(mega.type).placement === 'ring',
-		)
-		.flatMap((mega) =>
-			Array.from({ length: 12 }, (_, i) => ({
-				id: `${mega.id}_${i}`,
-				kind: 'planet' as const,
-				name: '',
-				class: [
-					'pc_ringworld_tech',
-					'pc_ringworld_seam',
-					'pc_ringworld_habitable',
-				][i % 3]!,
-				orbit: mega.orbit,
-				angle: mega.angle + i * 30,
-				size: 10,
-				ring: false,
-				home: false,
-				parent: CENTER,
-				preftl: null,
-				moons: [],
-			})),
-		);
+function complete_rings(system: CustomSystem): Megastructure[] {
+	return system.megastructures.filter(
+		(mega) =>
+			is_complete(mega) && megastructure_info(mega.type).placement === 'ring',
+	);
+}
+
+export function ring_orbits(systems: readonly CustomSystem[]): number[] {
+	return systems.flatMap((system) =>
+		complete_rings(system).map((mega) => mega.orbit),
+	);
+}
+
+function ring_bodies(system: CustomSystem, resized: boolean): Body[] {
+	return complete_rings(system).flatMap((mega) =>
+		Array.from({ length: 12 }, (_, i) => ({
+			id: `${mega.id}_${i}`,
+			kind: 'planet' as const,
+			name: '',
+			class: ring_class(RING_PARTS[i % 3]!, mega.orbit, resized),
+			orbit: mega.orbit,
+			angle: mega.angle + i * 30,
+			size: 10,
+			ring: false,
+			home: false,
+			parent: CENTER,
+			preftl: null,
+			moons: [],
+		})),
+	);
 }
 
 export function habitat_offset(
@@ -443,11 +453,22 @@ function megastructure_code(
 	];
 }
 
+function data_lines(system: CustomSystem): string {
+	const data = JSON.stringify(system).match(/.{1,200}/gsu) ?? [];
+	return data.map((part) => `${DATA_PREFIX}${part}|`).join('\n');
+}
+
 export function initializers_file(
 	systems: readonly CustomSystem[],
 	header: string,
+	target: 'mod' | 'editor' = 'mod',
 ): string {
-	return `\ufeff# ${header}\n\n${systems.map(system_code).join('\n\n')}\n`;
+	const blocks = systems.map((system) =>
+		target === 'mod' ?
+			system_code(system, true)
+		:	`${system_code(system)}\n${data_lines(system)}`,
+	);
+	return `\ufeff# ${header}\n\n${blocks.join('\n\n')}\n`;
 }
 
 export function make_system_key(name: string, taken: Iterable<string>): string {

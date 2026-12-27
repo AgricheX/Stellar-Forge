@@ -1,4 +1,5 @@
-import { initializers_file } from './system/initializers';
+import { initializers_file, ring_orbits } from './system/initializers';
+import { ring_files } from './system/rings';
 import { strToU8, zipSync } from 'fflate';
 import { Option } from 'effect';
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from './constants';
@@ -322,6 +323,10 @@ export async function build_mod_zip(project: Project): Promise<Blob> {
 					`${name} · custom systems made with Stellar Forge`,
 				),
 			);
+		for (const [path, text] of Object.entries(
+			ring_files(ring_orbits(custom_systems)),
+		))
+			files[`${folder}/${path}`] = strToU8(text);
 	}
 	if (info.thumbnail) {
 		const thumbnail =
