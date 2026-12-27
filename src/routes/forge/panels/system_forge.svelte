@@ -108,6 +108,7 @@
 	let systems = $state<Draft[]>([]);
 	let current_key = $state<string | null>(null);
 	let selected = $state<{ kind: Kind; id: string } | null>(null);
+	let group = $state<{ kind: Kind; id: string }[]>([]);
 	let view_zoom = $state(1);
 	let pan = $state({ x: 0, y: 0 });
 	let pan_keys = $state<string[]>([]);
@@ -130,6 +131,11 @@
 	const current = $derived(
 		systems.find((system) => system.key === current_key) ?? systems[0],
 	);
+	const picks = $derived.by(() => {
+		const main = selected;
+		if (!main) return [];
+		return group.some((item) => item.id === main.id) ? group : [main];
+	});
 	const selected_body = $derived(
 		selected?.kind === 'body' ?
 			current?.bodies.find((body) => body.id === selected?.id)
@@ -508,20 +514,171 @@
 		return polar(mega.orbit, mega.angle);
 	}
 
+	function is_picked(id: string) {
+		return picks.some((item) => item.id === id);
+	}
+
+	function pick(e: MouseEvent, kind: Kind, id: string) {
+		if (e.button !== 0) return false;
+		if (e.ctrlKey || e.metaKey) {
+			const next =
+				is_picked(id) ?
+					picks.filter((item) => item.id !== id)
+				:	[...picks, { kind, id }];
+			group = next;
+			selected = next.at(-1) ?? null;
+			return false;
+		}
+		if (!is_picked(id)) group = [];
+		selected = { kind, id };
+		return true;
+	}
+
 	function remove_selected() {
-		if (!current || !selected) return;
-		const id = selected.id;
-		if (selected.kind === 'body') {
-			current.bodies = current.bodies.filter((b) => b.id !== id);
-			for (const mega of current.megastructures)
-				if (mega.anchor === id) mega.anchor = default_anchor(mega.type);
-		} else if (selected.kind === 'mega')
-			current.megastructures = current.megastructures.filter(
-				(m) => m.id !== id,
-			);
-		else current.belts = current.belts.filter((b) => b.id !== id);
+		if (!current) return;
+		const ids = picks.map((item) => item.id);
+		current.bodies = current.bodies.filter((b) => !ids.includes(b.id));
+		current.belts = current.belts.filter((b) => !ids.includes(b.id));
+		current.megastructures = current.megastructures.filter(
+			(m) => !ids.includes(m.id),
+		);
+		for (const mega of current.megastructures)
+			if (ids.includes(mega.anchor)) mega.anchor = default_anchor(mega.type);
 		selected = null;
 		schedule_commit();
+	}
+
+	function next_name(name: string) {
+		if (!name) return '';
+		const base = name.replace(/\s+\d+$/, '');
+		let number = 2;
+		while (current?.bodies.some((b) => b.name === `${base} ${number}`))
+			number++;
+		return `${base} ${number}`;
+	}
+
+	function free_spot(items: { orbit: number; angle: number; r: number }[]) {
+		if (!current || items.length === 0) return { orbit: 0, angle: 0 };
+		const taken = [
+			...current.bodies.map((b) => ({
+				...polar(b.orbit, b.angle),
+				r: body_radius(b.size),
+			})),
+			...current.megastructures
+				.filter(
+					(m) => !m.anchor && megastructure_info(m.type).placement !== 'ring',
+				)
+				.map((m) => ({ ...polar(m.orbit, m.angle), r: 9 })),
+		];
+		const step = Math.max(
+			2,
+			...items.map((item) =>
+				Math.min(
+					90,
+					((item.r * 2 + 12) / Math.max(item.orbit, 1)) * (180 / Math.PI),
+				),
+			),
+		);
+		for (let orbit = 0; ; orbit += 15) {
+			for (let angle = orbit ? 0 : step; angle < 360; angle += step) {
+				const fits = items.every((item) => {
+					const spot = polar(item.orbit + orbit, item.angle + angle);
+					return taken.every(
+						(other) =>
+							Math.hypot(spot.x - other.x, spot.y - other.y) >=
+							item.r + other.r + 4,
+					);
+				});
+				if (fits) return { orbit, angle: Math.round(angle) };
+			}
+		}
+	}
+
+	function duplicate_selected() {
+		if (!current || picks.length === 0) return;
+		const ids = picks.map((item) => item.id);
+		const bodies = current.bodies.filter((b) => ids.includes(b.id));
+		const belts = current.belts.filter((b) => ids.includes(b.id));
+		const megas = current.megastructures.filter((m) => ids.includes(m.id));
+		const shift = free_spot([
+			...bodies.map((b) => ({
+				orbit: b.orbit,
+				angle: b.angle,
+				r: body_radius(b.size),
+			})),
+			...megas
+				.filter(
+					(m) => !m.anchor && megastructure_info(m.type).placement !== 'ring',
+				)
+				.map((m) => ({ orbit: m.orbit, angle: m.angle, r: 9 })),
+		]);
+		const copies: typeof picks = [];
+		const new_ids: Record<string, string> = {};
+		for (const body of bodies) {
+			const copy = $state.snapshot(body) as Draft['bodies'][number];
+			copy.id = uid();
+			copy.name = next_name(copy.name);
+			copy.home = false;
+			copy.orbit += shift.orbit;
+			copy.angle = (copy.angle + shift.angle) % 360;
+			for (const moon of copy.moons) moon.id = uid();
+			new_ids[body.id] = copy.id;
+			current.bodies.push(copy);
+			copies.push({ kind: 'body', id: copy.id });
+		}
+		for (const belt of belts) {
+			let radius = belt.radius + 15;
+			while (current.belts.some((b) => Math.abs(b.radius - radius) < 10))
+				radius += 5;
+			const copy = { ...$state.snapshot(belt), id: uid(), radius };
+			current.belts.push(copy);
+			copies.push({ kind: 'belt', id: copy.id });
+		}
+		for (const mega of megas) {
+			const copy = $state.snapshot(mega) as Draft['megastructures'][number];
+			copy.id = uid();
+			if (megastructure_info(mega.type).placement === 'ring') copy.orbit += 30;
+			else if (!mega.anchor) {
+				copy.orbit += shift.orbit;
+				copy.angle = (copy.angle + shift.angle) % 360;
+			} else if (new_ids[mega.anchor]) copy.anchor = new_ids[mega.anchor]!;
+			else {
+				copy.anchor = default_anchor(mega.type) || mega.anchor;
+				copy.offset = null;
+			}
+			current.megastructures.push(copy);
+			copies.push({ kind: 'mega', id: copy.id });
+		}
+		group = copies;
+		selected = copies[0] ?? null;
+		schedule_commit();
+	}
+
+	function duplicate_moon(body: Draft['bodies'][number], id: string) {
+		const moon = body.moons.find((m) => m.id === id);
+		if (!moon) return;
+		body.moons.push({
+			...($state.snapshot(moon) as typeof moon),
+			id: uid(),
+			angle: (moon.angle + 40) % 360,
+		});
+		schedule_commit();
+	}
+
+	function move_group(lead: string, orbit: number, angle: number) {
+		if (!current || picks.length < 2) return;
+		for (const { id } of picks) {
+			if (id === lead) continue;
+			const item =
+				current.bodies.find((b) => b.id === id) ??
+				current.megastructures.find((m) => m.id === id && !m.anchor);
+			if (item) {
+				item.orbit = Math.max(5, item.orbit + orbit);
+				item.angle = (((item.angle + angle) % 360) + 360) % 360;
+			}
+			const belt = current.belts.find((b) => b.id === id);
+			if (belt) belt.radius = Math.max(10, belt.radius + orbit);
+		}
 	}
 
 	function set_home(body: Draft['bodies'][number], value: boolean) {
@@ -678,9 +835,11 @@
 		if (dragging.kind === 'body') {
 			const body = current.bodies.find((b) => b.id === dragging?.id);
 			if (!body) return;
+			const before = { orbit: body.orbit, angle: body.angle };
 			body.orbit = Math.max(5, Math.round(orbit / snap) * snap);
 			body.angle =
 				Math.round(angle / (e.shiftKey ? 15 : 1)) * (e.shiftKey ? 15 : 1);
+			move_group(body.id, body.orbit - before.orbit, body.angle - before.angle);
 		} else if (dragging.kind === 'moon') {
 			for (const body of current.bodies) {
 				const moon = body.moons.find((m) => m.id === dragging?.id);
@@ -693,12 +852,17 @@
 				drag_point = point;
 				return;
 			}
+			const before = { orbit: mega.orbit, angle: mega.angle };
 			mega.orbit = Math.max(10, Math.round(orbit / snap) * snap);
 			mega.angle =
 				Math.round(angle / (e.shiftKey ? 15 : 1)) * (e.shiftKey ? 15 : 1);
+			move_group(mega.id, mega.orbit - before.orbit, mega.angle - before.angle);
 		} else {
 			const belt = current.belts.find((b) => b.id === dragging?.id);
-			if (belt) belt.radius = Math.max(10, Math.round(orbit / snap) * snap);
+			if (!belt) return;
+			const before = belt.radius;
+			belt.radius = Math.max(10, Math.round(orbit / snap) * snap);
+			move_group(belt.id, belt.radius - before, 0);
 		}
 	}
 
@@ -716,6 +880,7 @@
 
 	function on_pointer_up(e: PointerEvent) {
 		fingers = fingers.filter((finger) => finger.id !== e.pointerId);
+		if (dragging && drag_start && e.type === 'pointerup') group = [];
 		if (drag_point && e.type === 'pointerup') drop_mega(drag_point, e.shiftKey);
 		stop_drag();
 	}
@@ -889,6 +1054,11 @@
 		if (!open) return;
 		const target = e.target as HTMLElement | null;
 		if (e.ctrlKey || e.metaKey) {
+			if (e.code === 'KeyD' && !e.shiftKey && !e.altKey) {
+				e.preventDefault();
+				duplicate_selected();
+				return;
+			}
 			const typing =
 				target?.tagName === 'TEXTAREA' ||
 				(target instanceof HTMLInputElement &&
@@ -947,6 +1117,25 @@
 			pointer-events="none"
 		/>
 	{/each}
+{/snippet}
+
+{#snippet item_actions()}
+	<div class="flex items-center gap-1">
+		<button
+			class="btn btn-sm preset-tonal h-7 px-2 text-xs"
+			title="Ctrl D"
+			onclick={duplicate_selected}
+		>
+			<Icons.Copy class="size-3.5 shrink-0" />{t('Duplicate')}
+		</button>
+		<button
+			class="sf-icon-btn size-7! hover:text-error-500"
+			title={t('Delete')}
+			onclick={remove_selected}
+		>
+			<Icons.Trash class="size-3.5 shrink-0" />
+		</button>
+	</div>
 {/snippet}
 
 {#snippet sprite_icon(name: string, size = 'size-5')}
@@ -1220,8 +1409,7 @@
 					{#each current.belts as belt (belt.id)}
 						{@const type =
 							BELT_TYPES.find((b) => b.id === belt.type) ?? BELT_TYPES[0]}
-						{@const active =
-							selected?.kind === 'belt' && selected.id === belt.id}
+						{@const active = is_picked(belt.id)}
 						<circle
 							r={belt.radius}
 							fill="none"
@@ -1233,8 +1421,7 @@
 							tabindex="-1"
 							onpointerdown={(e) => {
 								e.stopPropagation();
-								selected = { kind: 'belt', id: belt.id };
-								start_drag(e, 'belt', belt.id);
+								if (pick(e, 'belt', belt.id)) start_drag(e, 'belt', belt.id);
 							}}
 						/>
 						{#each belt_rocks(belt.radius) as rock, i (i)}
@@ -1263,8 +1450,7 @@
 					{/each}
 					{#each current.megastructures as mega (mega.id)}
 						{@const info = megastructure_info(mega.type)}
-						{@const active =
-							selected?.kind === 'mega' && selected.id === mega.id}
+						{@const active = is_picked(mega.id)}
 						{#if info.placement === 'ring'}
 							<circle
 								r={mega.orbit}
@@ -1279,8 +1465,7 @@
 								tabindex="-1"
 								onpointerdown={(e) => {
 									e.stopPropagation();
-									selected = { kind: 'mega', id: mega.id };
-									start_drag(e, 'mega', mega.id);
+									if (pick(e, 'mega', mega.id)) start_drag(e, 'mega', mega.id);
 								}}
 							/>
 							{#each ['#3f8fc4', '#58a860'] as color, i (color)}
@@ -1321,8 +1506,7 @@
 								tabindex="-1"
 								onpointerdown={(e) => {
 									e.stopPropagation();
-									selected = { kind: 'mega', id: mega.id };
-									start_drag(e, 'mega', mega.id);
+									if (pick(e, 'mega', mega.id)) start_drag(e, 'mega', mega.id);
 								}}
 							/>
 						{/if}
@@ -1358,8 +1542,7 @@
 						{@const sprite = planet_sprite(body.class)}
 						{@const half =
 							body.kind === 'star' ? r * star_scale(body.class) : r / 0.86}
-						{@const active =
-							selected?.kind === 'body' && selected.id === body.id}
+						{@const active = is_picked(body.id)}
 						<g
 							transform="translate({position.x} {position.y})"
 							class="cursor-grab outline-none"
@@ -1367,8 +1550,7 @@
 							tabindex="-1"
 							onpointerdown={(e) => {
 								e.stopPropagation();
-								selected = { kind: 'body', id: body.id };
-								start_drag(e, 'body', body.id);
+								if (pick(e, 'body', body.id)) start_drag(e, 'body', body.id);
 							}}
 						>
 							{#if touch_radius > r}
@@ -1477,8 +1659,7 @@
 								aria-label={t('Moon')}
 								onpointerdown={(e) => {
 									e.stopPropagation();
-									selected = { kind: 'body', id: body.id };
-									start_drag(e, 'moon', moon.id);
+									if (pick(e, 'body', body.id)) start_drag(e, 'moon', moon.id);
 								}}
 							/>
 						{/each}
@@ -1524,8 +1705,7 @@
 					{/each}
 					{#each current.megastructures as mega, i (mega.id)}
 						{@const info = megastructure_info(mega.type)}
-						{@const active =
-							selected?.kind === 'mega' && selected.id === mega.id}
+						{@const active = is_picked(mega.id)}
 						{#if info.placement !== 'ring' && mega.type !== 'dyson_sphere_ruined'}
 							{@const position = icon_position(mega, i)}
 							{@const scale = Math.max(1, view_radius / 180)}
@@ -1536,8 +1716,7 @@
 								tabindex="-1"
 								onpointerdown={(e) => {
 									e.stopPropagation();
-									selected = { kind: 'mega', id: mega.id };
-									start_drag(e, 'mega', mega.id);
+									if (pick(e, 'mega', mega.id)) start_drag(e, 'mega', mega.id);
 								}}
 							>
 								<circle
@@ -1599,7 +1778,7 @@
 					class="max-md:hidden absolute bottom-3 left-3 text-[0.7rem] text-surface-500 sf-glass px-2 py-1 pointer-events-none"
 				>
 					{t(
-						'Drag planets, moons and structures to move them. WASD moves around. Shift snaps. Wheel zooms. Delete removes.',
+						'Drag to move. Ctrl + click selects several. Ctrl D duplicates. WASD moves around. Shift snaps. Wheel zooms. Delete removes.',
 					)}
 				</p>
 				{#if show_code}
@@ -1715,7 +1894,23 @@
 					</div>
 				</section>
 
-				{#if selected_body}
+				{#if picks.length > 1}
+					<section
+						class="flex flex-col gap-2.5 sf-panel sf-accent-bar p-3 ps-4 sf-fade-in"
+					>
+						<div class="flex items-center justify-between gap-2">
+							<div class="sf-tag">
+								{t('{count} items selected', { count: picks.length })}
+							</div>
+							{@render item_actions()}
+						</div>
+						<p class="text-xs text-surface-500 leading-relaxed">
+							{t(
+								'Drag one of them to move them all. Ctrl + click adds or removes items.',
+							)}
+						</p>
+					</section>
+				{:else if selected_body}
 					{@const body = selected_body}
 					{@const classes =
 						body.kind === 'star' ? STAR_BODY_CLASSES : PLANET_CLASSES}
@@ -1726,13 +1921,7 @@
 							<div class="sf-tag">
 								{body.kind === 'star' ? t('Companion star') : t('Planet')}
 							</div>
-							<button
-								class="sf-icon-btn size-7! hover:text-error-500"
-								title={t('Delete')}
-								onclick={remove_selected}
-							>
-								<Icons.Trash class="size-3.5 shrink-0" />
-							</button>
+							{@render item_actions()}
 						</div>
 						<SceneBanner
 							scene={planet_scene(body.class)}
@@ -1856,7 +2045,7 @@
 							</div>
 							{#each body.moons as moon, i (moon.id)}
 								<div
-									class="grid grid-cols-[1fr_3.2rem_3.2rem_1.75rem] gap-1 items-end"
+									class="grid grid-cols-[1fr_3.2rem_3.2rem_1.75rem_1.75rem] gap-1 items-end"
 								>
 									<label class="flex flex-col gap-0.5">
 										{#if i === 0}<span class="label-text text-[0.65rem]">
@@ -1897,6 +2086,13 @@
 										/>
 									</label>
 									<button
+										class="sf-icon-btn size-7!"
+										title={t('Duplicate')}
+										onclick={() => duplicate_moon(body, moon.id)}
+									>
+										<Icons.Copy class="size-3.5 shrink-0" />
+									</button>
+									<button
 										class="sf-icon-btn size-7! hover:text-error-500"
 										title={t('Delete')}
 										onclick={() => {
@@ -1923,13 +2119,7 @@
 					>
 						<div class="flex items-center justify-between">
 							<div class="sf-tag">{t('Asteroid belt')}</div>
-							<button
-								class="sf-icon-btn size-7! hover:text-error-500"
-								title={t('Delete')}
-								onclick={remove_selected}
-							>
-								<Icons.Trash class="size-3.5 shrink-0" />
-							</button>
+							{@render item_actions()}
 						</div>
 						<SceneBanner scene={belt_scene(belt.type)} />
 						<div class="grid grid-cols-2 gap-2">
@@ -1968,13 +2158,7 @@
 					>
 						<div class="flex items-center justify-between">
 							<div class="sf-tag">{t('Megastructure')}</div>
-							<button
-								class="sf-icon-btn size-7! hover:text-error-500"
-								title={t('Delete')}
-								onclick={remove_selected}
-							>
-								<Icons.Trash class="size-3.5 shrink-0" />
-							</button>
+							{@render item_actions()}
 						</div>
 						<SceneBanner
 							scene={megastructure_scene(mega.type)}
@@ -2120,7 +2304,7 @@
 							{@const info = planet_info(body.class)}
 							<button
 								class="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-surface-200-800/60"
-								onclick={() => (selected = { kind: 'body', id: body.id })}
+								onclick={(e) => pick(e, 'body', body.id)}
 							>
 								{@render sprite_icon(
 									planet_sprite(body.class) ?? 'pc_barren',
@@ -2147,7 +2331,7 @@
 						{#each current.belts as belt (belt.id)}
 							<button
 								class="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-surface-200-800/60"
-								onclick={() => (selected = { kind: 'belt', id: belt.id })}
+								onclick={(e) => pick(e, 'belt', belt.id)}
 							>
 								{@render sprite_icon(
 									belt.type === 'icy_asteroid_belt' ?
@@ -2167,7 +2351,7 @@
 							{@const info = megastructure_info(mega.type)}
 							<button
 								class="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-surface-200-800/60"
-								onclick={() => (selected = { kind: 'mega', id: mega.id })}
+								onclick={(e) => pick(e, 'mega', mega.id)}
 							>
 								{@render sprite_icon(megastructure_sprite(mega.type), 'size-6')}
 								<span class="text-sm grow truncate">{t(info.name)}</span>

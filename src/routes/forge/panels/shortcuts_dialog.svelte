@@ -47,6 +47,15 @@
 			],
 		},
 		{
+			title: 'System Forge',
+			items: [
+				['W A S D', 'Move the view'],
+				['Ctrl + click', 'Select several items'],
+				['Ctrl D', 'Duplicate the selected items'],
+				['Delete', 'Remove the selected items'],
+			],
+		},
+		{
 			title: 'Transform box',
 			items: [
 				['Drag', 'Move'],

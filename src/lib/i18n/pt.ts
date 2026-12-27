@@ -629,11 +629,18 @@ export const pt: Record<string, string> = {
 	'Download all (.txt)': 'Baixar todos (.txt)',
 	'Drag things to move them. Two fingers move and zoom the view.':
 		'Arraste pra mover as coisas. Dois dedos movem a visão e dão zoom.',
-	'Drag planets, moons and structures to move them. WASD moves around. Shift snaps. Wheel zooms. Delete removes.':
-		'Arraste planetas, luas e estruturas pra mover. WASD pra se locomover. Shift encaixa. A roda dá zoom. Delete remove.',
+	'Drag to move. Ctrl + click selects several. Ctrl D duplicates. WASD moves around. Shift snaps. Wheel zooms. Delete removes.':
+		'Arraste pra mover. Ctrl + clique seleciona vários. Ctrl D duplica. WASD pra se locomover. Shift encaixa. A roda dá zoom. Delete remove.',
 	'Drop a .sav file here or click to choose':
 		'Solte um arquivo .sav aqui ou clique pra escolher',
 	Duplicate: 'Duplicar',
+	'{count} items selected': '{count} itens selecionados',
+	'Drag one of them to move them all. Ctrl + click adds or removes items.':
+		'Arraste um deles pra mover todos. Ctrl + clique adiciona ou tira itens.',
+	'Duplicate the selected items': 'Duplicar os itens selecionados',
+	'Select several items': 'Selecionar vários itens',
+	'Move the view': 'Mover a visão',
+	'Remove the selected items': 'Remover os itens selecionados',
 	Ecumenopolis: 'Ecumenópolis',
 	'Finding empire capitals': 'Procurando as capitais dos impérios',
 	'Forge your first star system': 'Forje seu primeiro sistema estelar',
