@@ -228,8 +228,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 			{
 				title: ['System Forge', 'System Forge'],
 				text: [
-					'Drag planets, moons and structures with one finger. Use two fingers to move the view and zoom.',
-					'Arraste planetas, luas e estruturas com um dedo. Use dois dedos pra mover a visão e dar zoom.',
+					'Drag planets, moons and structures with one finger. Use two fingers to move the view and zoom. Tap an item and use Duplicate in its panel to copy it.',
+					'Arraste planetas, luas e estruturas com um dedo. Use dois dedos pra mover a visão e dar zoom. Toque num item e use Duplicar no painel dele pra copiar.',
 				],
 			},
 		],
@@ -520,13 +520,6 @@ export const FORUM_TOPICS: ForumTopic[] = [
 				],
 			},
 			{
-				title: ['Duplicating items', 'Duplicando itens'],
-				text: [
-					'Select an item and press Duplicate or Ctrl+D. The copy goes to the next free spot on the same orbit, so you can repeat it to fill the orbit. Ctrl+click selects several items to duplicate, move or delete together.',
-					'Selecione um item e aperte Duplicar ou Ctrl+D. A cópia vai pro próximo lugar livre da mesma órbita, então dá pra repetir até encher a órbita. Ctrl+clique seleciona vários itens pra duplicar, mover ou apagar juntos.',
-				],
-			},
-			{
 				title: ['Star', 'Estrela'],
 				text: [
 					'Pick the star class (from red dwarfs to black holes) and its size. Add companion stars for binary or trinary systems.',
@@ -554,6 +547,78 @@ export const FORUM_TOPICS: ForumTopic[] = [
 					'R sorteia o sistema inteiro de novo. Ótimo pra ter ideias rápido.',
 				],
 			},
+			{
+				title: ['Duplicate', 'Duplicar'],
+				text: [
+					'Select an item and press Duplicate or Ctrl+D to copy it. See the guide on building large systems for more.',
+					'Selecione um item e aperte Duplicar ou Ctrl+D pra copiar. Veja mais no guia de sistemas grandes.',
+				],
+			},
+		],
+		link: {
+			label: ['Open System Forge', 'Abrir o System Forge'],
+			to: { kind: 'forge', panel: 'system' },
+		},
+	},
+	{
+		id: 'large_systems',
+		scene: 'star_chart',
+		section: SYSTEMS,
+		title: ['Building large systems', 'Montando sistemas grandes'],
+		intro: [
+			'Copy items and work on many of them at once in System Forge, instead of placing one by one.',
+			'Copie itens e mexa em vários de uma vez no System Forge, em vez de colocar um por um.',
+		],
+		items: [
+			{
+				title: ['Duplicate an item', 'Duplicar um item'],
+				text: [
+					'Click a planet, star, belt or megastructure, then press Duplicate in its panel or Ctrl+D. The copy keeps the class, size, ring and moons.',
+					'Clique num planeta, estrela, cinturão ou megaestrutura e aperte Duplicar no painel dele ou Ctrl+D. A cópia mantém a classe, o tamanho, o anel e as luas.',
+				],
+			},
+			{
+				title: ['Fill an orbit', 'Encher uma órbita'],
+				text: [
+					'Each copy goes to the next free spot on the same orbit and is already selected, so keep pressing Ctrl+D. When the orbit is full, the next copy goes a little further out.',
+					'Cada cópia vai pro próximo lugar livre da mesma órbita e já fica selecionada, então continue apertando Ctrl+D. Quando a órbita enche, a próxima cópia vai um pouco mais pra fora.',
+				],
+			},
+			{
+				title: ['Select several', 'Selecionar vários'],
+				text: [
+					'Ctrl+click adds or removes items from the selection. Then drag one to move them all, press Ctrl+D to copy them all or Delete to remove them all. Click an empty area to clear the selection.',
+					'Ctrl+clique adiciona ou tira itens da seleção. Depois arraste um pra mover todos, aperte Ctrl+D pra copiar todos ou Delete pra apagar todos. Clique num espaço vazio pra limpar a seleção.',
+				],
+			},
+			{
+				title: ['Planets with megastructures', 'Planetas com megaestruturas'],
+				text: [
+					'Select the planet and its structure together, and the copied structure goes on the copied planet. A structure copied alone goes to the next planet or star that accepts it.',
+					'Selecione o planeta junto com a estrutura dele, e a estrutura copiada vai no planeta copiado. Uma estrutura copiada sozinha vai pro próximo planeta ou estrela que aceita ela.',
+				],
+			},
+			{
+				title: ['Moons and belts', 'Luas e cinturões'],
+				text: [
+					'Each moon has its own duplicate button in the Moons list. A copied belt goes a little further out.',
+					'Cada lua tem um botão de duplicar na lista de Luas. A cópia de um cinturão fica um pouco mais pra fora.',
+				],
+			},
+		],
+		tips: [
+			[
+				'The copy of a home world is a normal planet, because a system has only one home world.',
+				'A cópia de um mundo natal é um planeta comum, porque um sistema só tem um mundo natal.',
+			],
+			[
+				'Ctrl+Z undoes copies. Copies made very quickly are undone together.',
+				'Ctrl+Z desfaz as cópias. Cópias feitas muito rápido são desfeitas juntas.',
+			],
+			[
+				'On a phone the Duplicate button works, but selecting several items needs a keyboard.',
+				'No celular o botão Duplicar funciona, mas selecionar vários itens precisa de um teclado.',
+			],
 		],
 		link: {
 			label: ['Open System Forge', 'Abrir o System Forge'],
@@ -606,8 +671,8 @@ export const FORUM_TOPICS: ForumTopic[] = [
 			{
 				title: ['Adding one', 'Como adicionar'],
 				text: [
-					'Click Megastructure or press M, then pick the type. Some float freely and can be dragged. Others stay on a star or planet: drag them onto another one or pick it in Location. A complete habitat can also be dragged around its planet.',
-					'Clique em Megaestrutura ou aperte M e escolha o tipo. Algumas ficam soltas e podem ser arrastadas. Outras ficam numa estrela ou planeta: arraste até outro ou escolha em Local. Um habitat completo também pode ser arrastado em volta do planeta.',
+					'Click Megastructure or press M, then pick the type. Some float freely and can be dragged. Others stay on a star or planet: drag them onto another one or pick it in Location. A complete habitat can also be dragged around its planet. Ctrl+D duplicates the selected one.',
+					'Clique em Megaestrutura ou aperte M e escolha o tipo. Algumas ficam soltas e podem ser arrastadas. Outras ficam numa estrela ou planeta: arraste até outro ou escolha em Local. Um habitat completo também pode ser arrastado em volta do planeta. Ctrl+D duplica a selecionada.',
 				],
 			},
 			{
@@ -895,6 +960,13 @@ export const FORUM_TOPICS: ForumTopic[] = [
 				text: [
 					'Ctrl+K commands · Ctrl+Z undo · Ctrl+G generate all · Ctrl+E export · Alt+1/2/3 steps · Alt+S System Forge · Alt+L layers · T text.',
 					'Ctrl+K comandos · Ctrl+Z desfazer · Ctrl+G gerar tudo · Ctrl+E exportar · Alt+1/2/3 etapas · Alt+S System Forge · Alt+L camadas · T texto.',
+				],
+			},
+			{
+				title: ['In System Forge', 'No System Forge'],
+				text: [
+					'WASD move · P planet · B belt · M megastructure · R reroll · Ctrl+D duplicate · Ctrl+click select several · Delete remove · Ctrl+Z undo · Ctrl+Y redo.',
+					'WASD se locomover · P planeta · B cinturão · M megaestrutura · R sortear · Ctrl+D duplicar · Ctrl+clique selecionar vários · Delete remover · Ctrl+Z desfazer · Ctrl+Y refazer.',
 				],
 			},
 		],
