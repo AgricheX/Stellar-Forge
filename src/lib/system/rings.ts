@@ -105,12 +105,12 @@ function class_code(part: RingPart, orbit: number): string {
 function entity_code(part: RingPart, orbit: number): string {
 	return [
 		'entity = {',
-		`\tname = "sf_ring_${Math.round(orbit)}_${part}_entity"`,
+		`\tname = "sf_ring_${Math.round(orbit)}_${part}_entity_01_entity"`,
 		'\tcull_radius = 12000',
 		'\tdefault_state = "idle"',
 		'\tstate = { name = "idle" }',
 		'\tlocator = { name = "locator1" position = { 0 0 0 } rotation = { 0 0 0 } }',
-		`\tattach = { locator1 = "ringworld_${part}_entity" }`,
+		`\tattach = { locator1 = "ringworld_${part}_entity_01_entity" }`,
 		`\tscale = ${ring_scale(orbit)}`,
 		'}',
 	].join('\n');

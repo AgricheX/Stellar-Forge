@@ -468,7 +468,7 @@ export function initializers_file(
 			system_code(system, true)
 		:	`${system_code(system)}\n${data_lines(system)}`,
 	);
-	return `\ufeff# ${header}\n\n${blocks.join('\n\n')}\n`;
+	return `# ${header}\n\n${blocks.join('\n\n')}\n`;
 }
 
 export function make_system_key(name: string, taken: Iterable<string>): string {
