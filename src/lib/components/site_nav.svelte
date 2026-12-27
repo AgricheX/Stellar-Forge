@@ -17,7 +17,11 @@
 	class="sticky top-0 z-30 border-b border-surface-200-800 bg-surface-50-950/85 backdrop-blur"
 >
 	<div class="mx-auto max-w-6xl flex items-center gap-2 h-16 px-4">
-		<a href={resolve('/')} class="me-3" aria-label="Stellar Forge">
+		<a
+			href={resolve('/')}
+			class="me-3 whitespace-nowrap"
+			aria-label="Stellar Forge"
+		>
 			<Brand />
 		</a>
 		<nav class="hidden sm:flex items-center gap-1">
@@ -37,7 +41,7 @@
 		</nav>
 		<span class="grow"></span>
 		<div
-			class="flex rounded-md border border-surface-200-800 overflow-hidden text-xs font-mono"
+			class="flex shrink-0 rounded-md border border-surface-200-800 overflow-hidden text-xs font-mono"
 		>
 			{#each ['en', 'pt'] as const as locale (locale)}
 				<button
@@ -54,7 +58,7 @@
 			{/each}
 		</div>
 		<a
-			class="sf-icon-btn"
+			class="sf-icon-btn max-sm:hidden!"
 			{...{ href: LINKS.discord }}
 			target="_blank"
 			rel="noreferrer"
@@ -63,7 +67,7 @@
 			<Icons.MessageCircle class="size-4" />
 		</a>
 		<a
-			class="sf-icon-btn"
+			class="sf-icon-btn max-sm:hidden!"
 			{...{ href: LINKS.github }}
 			target="_blank"
 			rel="noreferrer"

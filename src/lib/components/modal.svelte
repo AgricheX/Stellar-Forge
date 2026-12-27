@@ -72,7 +72,7 @@
 					<img
 						src={asset(`/art/scenes/${scene}.webp`)}
 						alt=""
-						class="absolute right-0 inset-y-0 -z-10 h-full w-1/2 object-cover opacity-50 [mask-image:linear-gradient(to_right,transparent,black)]"
+						class="absolute right-0 inset-y-0 -z-10 h-full w-1/2 object-cover opacity-50 max-md:opacity-30 [mask-image:linear-gradient(to_right,transparent,black)]"
 						draggable="false"
 					/>
 				{/if}

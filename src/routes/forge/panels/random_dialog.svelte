@@ -78,9 +78,9 @@
 	width="md"
 	on_close={() => ui.close()}
 >
-	<div class="grid grid-cols-[9rem_1fr] gap-4 items-start">
+	<div class="grid sm:grid-cols-[9rem_1fr] gap-4 items-start">
 		<div
-			class="relative aspect-square rounded-md overflow-hidden border border-surface-200-800 bg-[#0d0d0f]"
+			class="relative aspect-square max-sm:w-40 max-sm:mx-auto rounded-md overflow-hidden border border-surface-200-800 bg-[#0d0d0f]"
 		>
 			{#if preview}
 				{#key preview}

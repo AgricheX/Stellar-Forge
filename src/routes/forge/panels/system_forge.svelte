@@ -111,6 +111,8 @@
 	let view_zoom = $state(1);
 	let pan = $state({ x: 0, y: 0 });
 	let pan_keys = $state<string[]>([]);
+	let fingers: { id: number; x: number; y: number }[] = [];
+	const coarse = matchMedia('(pointer: coarse)').matches;
 	let show_code = $state(false);
 	let dragging = $state<{ kind: Kind | 'moon'; id: string } | null>(null);
 	let drag_start: { x: number; y: number } | null = null;
@@ -540,10 +542,14 @@
 	}
 
 	function pointer_position(e: MouseEvent) {
+		return screen_to_map(e.clientX, e.clientY);
+	}
+
+	function screen_to_map(x: number, y: number) {
 		if (!svg) return { x: 0, y: 0 };
 		const point = svg.createSVGPoint();
-		point.x = e.clientX;
-		point.y = e.clientY;
+		point.x = x;
+		point.y = y;
 		const matrix = svg.getScreenCTM();
 		if (!matrix) return { x: 0, y: 0 };
 		const local = point.matrixTransform(matrix.inverse());
@@ -618,13 +624,47 @@
 	});
 
 	function start_drag(e: PointerEvent, kind: Kind | 'moon', id: string) {
-		if (e.button !== 0) return;
+		if (e.button !== 0 || fingers.length > 1) return;
 		dragging = { kind, id };
 		drag_start = { x: e.clientX, y: e.clientY };
 		drag_point = null;
 	}
 
+	function on_finger_down(e: PointerEvent) {
+		if (e.pointerType !== 'touch') return;
+		if (e.isPrimary) fingers = [];
+		fingers = [
+			...fingers.filter((finger) => finger.id !== e.pointerId),
+			{ id: e.pointerId, x: e.clientX, y: e.clientY },
+		];
+		if (fingers.length > 1) stop_drag();
+	}
+
+	function on_finger_move(e: PointerEvent) {
+		const moved = fingers.find((finger) => finger.id === e.pointerId);
+		if (!moved || !svg) return false;
+		const other = fingers.find((finger) => finger !== moved);
+		const old = { ...moved };
+		moved.x = e.clientX;
+		moved.y = e.clientY;
+		if (!other) return false;
+		const old_gap = Math.hypot(old.x - other.x, old.y - other.y);
+		const gap = Math.hypot(moved.x - other.x, moved.y - other.y);
+		zoom_at(
+			screen_to_map((old.x + other.x) / 2, (old.y + other.y) / 2),
+			gap / Math.max(1, old_gap),
+		);
+		const box = svg.getBoundingClientRect();
+		const unit = (view_radius * 2) / Math.min(box.width, box.height);
+		set_pan(
+			pan.x - ((moved.x - old.x) / 2) * unit,
+			pan.y - ((moved.y - old.y) / 2) * unit,
+		);
+		return true;
+	}
+
 	function on_pointer_move(e: PointerEvent) {
+		if (on_finger_move(e)) return;
 		if (!dragging || !current) return;
 		if (
 			drag_start &&
@@ -675,7 +715,12 @@
 	}
 
 	function on_pointer_up(e: PointerEvent) {
+		fingers = fingers.filter((finger) => finger.id !== e.pointerId);
 		if (drag_point && e.type === 'pointerup') drop_mega(drag_point, e.shiftKey);
+		stop_drag();
+	}
+
+	function stop_drag() {
 		if (dragging && !drag_start) schedule_commit();
 		dragging = null;
 		drag_start = null;
@@ -695,6 +740,8 @@
 			...(current?.megastructures.map((m) => m.orbit + 20) ?? []),
 		) / view_zoom,
 	);
+
+	const touch_radius = $derived(coarse ? view_radius * 0.08 : 0);
 
 	function body_radius(size: number) {
 		return Math.max(2.5, size * 0.32);
@@ -825,12 +872,12 @@
 
 	function on_wheel(e: WheelEvent) {
 		e.preventDefault();
-		const point = pointer_position(e);
+		zoom_at(pointer_position(e), e.deltaY < 0 ? 1.12 : 1 / 1.12);
+	}
+
+	function zoom_at(point: { x: number; y: number }, factor: number) {
 		const old_radius = view_radius;
-		view_zoom = Math.min(
-			Math.max(view_zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), 0.4),
-			6,
-		);
+		view_zoom = Math.min(Math.max(view_zoom * factor, 0.4), 6);
 		const ratio = view_radius / old_radius;
 		set_pan(
 			point.x + (pan.x - point.x) * ratio,
@@ -948,10 +995,10 @@
 	}}
 >
 	<div
-		class="grid grid-cols-1 md:grid-cols-[16.5rem_1fr_23rem] h-full min-h-0 max-md:overflow-y-auto"
+		class="grid grid-cols-1 md:grid-cols-[16.5rem_1fr_23rem] h-full min-h-0 max-md:auto-rows-max max-md:overflow-y-auto"
 	>
 		<aside
-			class="flex flex-col min-h-0 max-md:h-64 md:border-e max-md:border-b border-surface-200-800 bg-surface-100-900/40"
+			class="flex flex-col min-h-0 max-md:max-h-72 md:border-e max-md:border-b border-surface-200-800 bg-surface-100-900/40"
 		>
 			<div class="grid grid-cols-3 gap-1 p-2 border-b border-surface-200-800">
 				<button
@@ -1036,80 +1083,91 @@
 		</aside>
 
 		<section
-			class="relative min-h-0 min-w-0 flex flex-col bg-[#08080a] max-md:h-[55dvh] max-md:shrink-0"
+			class="relative min-h-0 min-w-0 flex flex-col bg-[#08080a] max-md:h-[68dvh] max-md:shrink-0"
 		>
 			{#if current}
 				<div
-					class="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center gap-1.5"
+					class="md:absolute md:top-3 md:left-3 md:right-3 md:z-10 md:flex md:flex-wrap md:items-center md:gap-1.5"
 				>
-					<button
-						class="btn btn-sm preset-tonal sf-glass"
-						title="P"
-						onclick={() => add_body('planet')}
+					<div
+						class="max-md:flex gap-1.5 max-md:overflow-x-auto p-2 max-md:border-b border-surface-200-800 max-md:*:shrink-0 md:contents"
 					>
-						{@render sprite_icon('pc_continental')}{t('Planet')}
-					</button>
-					<button
-						class="btn btn-sm preset-tonal sf-glass"
-						onclick={() => add_body('star')}
+						<button
+							class="btn btn-sm preset-tonal sf-glass"
+							title="P"
+							onclick={() => add_body('planet')}
+						>
+							{@render sprite_icon('pc_continental')}{t('Planet')}
+						</button>
+						<button
+							class="btn btn-sm preset-tonal sf-glass"
+							onclick={() => add_body('star')}
+						>
+							{@render sprite_icon('sc_g')}{t('Companion star')}
+						</button>
+						<button
+							class="btn btn-sm preset-tonal sf-glass"
+							title="B"
+							onclick={add_belt}
+						>
+							{@render sprite_icon('pc_asteroid')}{t('Asteroid belt')}
+						</button>
+						<button
+							class="btn btn-sm preset-tonal sf-glass"
+							title="M"
+							onclick={add_megastructure}
+						>
+							{@render sprite_icon('mega_gateway_ruined')}{t('Megastructure')}
+						</button>
+						<button
+							class="btn btn-sm preset-tonal sf-glass"
+							title="R"
+							onclick={reroll}
+						>
+							<Icons.Dices class="size-4" />{t('Reroll')}
+						</button>
+					</div>
+					<span class="grow max-md:hidden"></span>
+					<div
+						class="max-md:absolute bottom-2 right-2 z-10 max-md:flex items-center gap-1.5 md:contents"
 					>
-						{@render sprite_icon('sc_g')}{t('Companion star')}
-					</button>
-					<button
-						class="btn btn-sm preset-tonal sf-glass"
-						title="B"
-						onclick={add_belt}
-					>
-						{@render sprite_icon('pc_asteroid')}{t('Asteroid belt')}
-					</button>
-					<button
-						class="btn btn-sm preset-tonal sf-glass"
-						title="M"
-						onclick={add_megastructure}
-					>
-						{@render sprite_icon('mega_gateway_ruined')}{t('Megastructure')}
-					</button>
-					<button
-						class="btn btn-sm preset-tonal sf-glass"
-						title="R"
-						onclick={reroll}
-					>
-						<Icons.Dices class="size-4" />{t('Reroll')}
-					</button>
-					<span class="grow"></span>
-					<button
-						class="sf-icon-btn sf-glass"
-						title={t('Zoom out')}
-						onclick={() => (view_zoom = Math.max(view_zoom / 1.25, 0.4))}
-					>
-						<Icons.Minus class="size-4" />
-					</button>
-					<span class="font-mono text-xs w-12 text-center">
-						{Math.round(view_zoom * 100)}%
-					</span>
-					<button
-						class="sf-icon-btn sf-glass"
-						title={t('Zoom in')}
-						onclick={() => (view_zoom = Math.min(view_zoom * 1.25, 6))}
-					>
-						<Icons.Plus class="size-4" />
-					</button>
-					<button
-						class="sf-icon-btn sf-glass"
-						title={t('Reset camera')}
-						onclick={reset_view}
-					>
-						<Icons.Crosshair class="size-4" />
-					</button>
-					<button
-						class="sf-icon-btn sf-glass"
-						aria-pressed={show_code}
-						title={t('Show code')}
-						onclick={() => (show_code = !show_code)}
-					>
-						<Icons.FileText class="size-4" />
-					</button>
+						<button
+							class="sf-icon-btn sf-glass"
+							title={t('Zoom out')}
+							onclick={() => (view_zoom = Math.max(view_zoom / 1.25, 0.4))}
+						>
+							<Icons.Minus class="size-4" />
+						</button>
+						<span class="font-mono text-xs w-12 text-center">
+							{Math.round(view_zoom * 100)}%
+						</span>
+						<button
+							class="sf-icon-btn sf-glass"
+							title={t('Zoom in')}
+							onclick={() => (view_zoom = Math.min(view_zoom * 1.25, 6))}
+						>
+							<Icons.Plus class="size-4" />
+						</button>
+						<button
+							class="sf-icon-btn sf-glass"
+							title={t('Reset camera')}
+							onclick={reset_view}
+						>
+							<Icons.Crosshair class="size-4" />
+						</button>
+						<button
+							class="sf-icon-btn sf-glass"
+							aria-pressed={show_code}
+							title={t('Show code')}
+							onclick={() => (show_code = !show_code)}
+						>
+							<Icons.FileText class="size-4" />
+						</button>
+					</div>
 				</div>
+				<p class="md:hidden px-3 pt-2 text-xs text-surface-500">
+					{t('Drag things to move them. Two fingers move and zoom the view.')}
+				</p>
 				{@const star = star_info(current.star_class)}
 				{@const star_half =
 					current.star_size * 0.42 * star_scale(current.star_class)}
@@ -1120,6 +1178,7 @@
 						2} {view_radius * 2}"
 					role="application"
 					onwheel={on_wheel}
+					onpointerdowncapture={on_finger_down}
 					onpointerdown={(e) => {
 						if (e.target === svg) selected = null;
 					}}
@@ -1312,6 +1371,9 @@
 								start_drag(e, 'body', body.id);
 							}}
 						>
+							{#if touch_radius > r}
+								<circle r={touch_radius} fill="transparent" />
+							{/if}
 							{#if body.kind === 'star'}
 								<circle r={r * 3} fill={info.color} opacity="0.12" />
 							{/if}
@@ -1401,7 +1463,13 @@
 							<circle
 								cx={m.x}
 								cy={m.y}
-								r={Math.max(1.2, moon.size * 0.22) + 2.5}
+								r={Math.max(
+									Math.max(1.2, moon.size * 0.22) + 2.5,
+									Math.min(
+										touch_radius,
+										Math.hypot(m.x - position.x, m.y - position.y) * 0.5,
+									),
+								)}
 								fill="transparent"
 								class="cursor-grab outline-none"
 								role="button"
@@ -1472,7 +1540,10 @@
 									start_drag(e, 'mega', mega.id);
 								}}
 							>
-								<circle r="9" fill="transparent" />
+								<circle
+									r={Math.max(9, touch_radius / scale)}
+									fill="transparent"
+								/>
 								<image
 									href={asset(
 										`/art/sprites/${megastructure_sprite(mega.type)}.webp`,
@@ -1525,7 +1596,7 @@
 					{/if}
 				</svg>
 				<p
-					class="absolute bottom-3 left-3 text-[0.7rem] text-surface-500 sf-glass px-2 py-1 pointer-events-none"
+					class="max-md:hidden absolute bottom-3 left-3 text-[0.7rem] text-surface-500 sf-glass px-2 py-1 pointer-events-none"
 				>
 					{t(
 						'Drag planets, moons and structures to move them. WASD moves around. Shift snaps. Wheel zooms. Delete removes.',
@@ -1533,7 +1604,7 @@
 				</p>
 				{#if show_code}
 					<pre
-						class="absolute top-14 right-3 bottom-3 w-[26rem] max-w-[60%] overflow-auto sf-glass p-3 text-[0.7rem] font-mono leading-relaxed sf-fade-in">{system_code(
+						class="absolute top-14 max-md:top-24 max-md:left-3 right-3 bottom-3 max-md:bottom-14 md:w-[26rem] md:max-w-[60%] overflow-auto sf-glass p-3 text-[0.7rem] font-mono leading-relaxed sf-fade-in">{system_code(
 							$state.snapshot(current) as CustomSystem,
 						)}</pre>
 				{/if}

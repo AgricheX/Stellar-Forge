@@ -276,7 +276,7 @@
 				src={asset('/art/scenes/galactic_community.webp')}
 				alt=""
 				loading="lazy"
-				class="absolute inset-0 -z-10 size-full object-cover opacity-25"
+				class="absolute inset-0 -z-10 size-full object-cover opacity-25 max-md:opacity-15"
 			/>
 			<div>
 				<h2 class="text-xl font-bold">
