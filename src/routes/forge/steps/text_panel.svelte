@@ -41,20 +41,37 @@
 		placement.active && placement.source?.kind === 'text',
 	);
 
+	let sent = '';
+
+	function send(current: TextStyle) {
+		sent = JSON.stringify(current);
+		void placement.start_text(current);
+	}
+
+	$effect.pre(() => {
+		const source = placement.source;
+		if (!placement.active || source?.kind !== 'text') return;
+		const incoming = JSON.stringify(source.style);
+		if (incoming === sent) return;
+		sent = incoming;
+		({ text, font, bold, outline, outline_width, letter_spacing, line_height } =
+			source.style);
+	});
+
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	$effect(() => {
 		const current = style;
-		if (!is_live) return;
+		if (!is_live || JSON.stringify(current) === sent) return;
 		clearTimeout(timer);
 		timer = setTimeout(() => {
-			if (current.text.trim() !== '') placement.start_text(current);
+			if (current.text.trim() !== '') send(current);
 		}, 200);
 		return () => clearTimeout(timer);
 	});
 
 	function place() {
 		if (text.trim() === '') return;
-		placement.start_text(style);
+		send(style);
 	}
 </script>
 
